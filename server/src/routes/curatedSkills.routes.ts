@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createCuratedSkillHandler,
   deleteCuratedSkillHandler,
+  getCuratedSkillDetailHandler,
   listCuratedSkillsHandler,
   updateCuratedSkillHandler,
 } from '../controllers/curatedSkill.controller.js';
@@ -16,6 +17,7 @@ import {
 const router = Router();
 
 router.get('/', validateQuery(listCuratedSkillsQuerySchema), listCuratedSkillsHandler);
+router.get('/:slugOrId', getCuratedSkillDetailHandler);
 router.post(
   '/',
   authenticate,

@@ -23,6 +23,24 @@ export function listCuratedSkillsService(
   return listCuratedSkills(filters);
 }
 
+export async function getCuratedSkillBySlugOrIdService(
+  slugOrId: string,
+): Promise<CuratedSkillItem> {
+  const normalized = slugOrId.trim();
+  if (!normalized) {
+    throw AppError.notFound('Curated skill not found');
+  }
+
+  const skill = /^\d+$/.test(normalized)
+    ? await findCuratedSkillById(Number(normalized))
+    : await findCuratedSkillBySlug(normalized.toLowerCase());
+
+  if (!skill) {
+    throw AppError.notFound('Curated skill not found');
+  }
+  return skill;
+}
+
 export async function createCuratedSkillService(
   actor: PublicUser,
   input: CreateCuratedSkillInput,
