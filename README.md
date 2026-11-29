@@ -13,18 +13,19 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 - **Dark & Light Studio Themes**: Dual evening dark (`#0f1f10` + `#c6f19d` accent) and crisp light studio grades powered by `Funnel Display`, `Funnel Sans`, and `DM Mono` with persisted preference.
 - **Structured Prompt & `SKILL.md` Previewer**: Automatic YAML frontmatter manifest rendering, highlighted `{{variable}}` chips, line/token telemetry, `Formatted Preview` vs line-numbered `Raw Source` modes, and instant **Quick Preview** modal on Explore cards.
 - **Curated AI Harness Skills Directory (`/skills` & `/skills/:slug`)**: Public catalog and dedicated skill detail pages maintained by Admins via `/admin`, featuring popular MCP plugins and agent skill repositories, CLI install commands, documentation links, and `SKILL.md` starters.
-- **Interactive Prompt Playground & AI Vault Assistant**: Live `{{variable}}` substitution preview plus `/api/ai/analyze` (`explain`, `improve`, `suggest-tags`) with Google Gemini integration and deterministic heuristic fallback.
-- **Role-Based Access Control & Admin Console (`/admin`)**: Supports `GUEST`, `USER` (vault CRUD, private entries, `/bookmarks`, AI assistant), and `ADMIN` (Platform Telemetry, Curated Harness Skills CRUD, Taxonomy Topics, Workspace Account activation/deactivation).
-- **Security Hardening**: `helmet` HTTP security headers, `express-rate-limit` on authentication endpoints, Zod boundary validation, and parameterized PostgreSQL queries.
+- **Interactive Prompt Playground & OpenRouter Free AI Vault Assistant**: Live `{{variable}}` substitution preview plus `/api/ai/analyze` (`explain`, `improve`, `suggest-tags`) powered by **OpenRouter free-only models** (`openrouter/free` / `*:free`), optional Google Gemini fallback, and deterministic offline heuristic analyzer.
+- **Email or Username Login & RBAC (`/admin`)**: Single-box email-or-username sign-in supporting `GUEST`, `USER` (vault CRUD, private entries, `/bookmarks`, AI assistant), and `ADMIN` (Platform Telemetry, Curated Harness Skills CRUD, Taxonomy Topics, Workspace Account activation/deactivation).
+- **OWASP Top 10 Security Hardening**: Strict `helmet` CSP (`frame-ancestors 'none'`), HS256 JWT pinning, 12-round production `bcryptjs` with timing-equalized login, scoped API/auth/AI rate limiters, SSRF URL guards, `<untrusted_content>` prompt-injection isolation, `Cache-Control: no-store` on sensitive routes, and redacted security audit logging ([docs/OWASP_TOP_10.md](./docs/OWASP_TOP_10.md)).
 
 ## Tech Stack
 
 | Layer | Technology | Hosting |
 |---|---|---|
 | **Frontend** | React 19, TypeScript, Vite, Tailwind CSS, React Router (`HashRouter`), Zod | GitHub Pages / Nginx Docker |
-| **Backend** | Node.js 22, Express, TypeScript, Zod, `bcryptjs`, `jsonwebtoken`, `helmet` | Render Web Service / Node Docker |
+| **Backend** | Node.js 22, Express, TypeScript, Zod, `bcryptjs`, `jsonwebtoken`, `helmet`, `express-rate-limit` | Render Web Service / Node Docker |
+| **AI Provider** | OpenRouter (`openrouter/free` & `*:free` only), optional Gemini fallback, offline heuristic | OpenRouter API |
 | **Database** | PostgreSQL 16 (`pg` in prod/Docker; `@electric-sql/pglite` locally) | Render PostgreSQL / Postgres Docker |
-| **Testing & CI** | Vitest, Supertest, React Testing Library, GitHub Actions | GitHub Actions |
+| **Testing & CI** | Vitest, Supertest, React Testing Library (20 test files, 76 tests), GitHub Actions | GitHub Actions |
 
 ## Quick Start (Docker Compose — Full Stack)
 
@@ -60,7 +61,7 @@ npm install
 ```bash
 cp .env.example .env
 ```
-Review `.env` (see [`.env.example`](./.env.example) for descriptions). No real secrets are required for local development when `USE_PGLITE=true`.
+Review `.env` (see [`.env.example`](./.env.example) for descriptions). Set `OPENROUTER_API_KEY` (with `OPENROUTER_MODEL=openrouter/free`) to enable live free-tier OpenRouter analysis, or leave blank to use the built-in offline analyzer.
 
 ### 4. Initialize Database & Seed Demo Data
 ```bash
@@ -68,13 +69,13 @@ npm run db:migrate
 npm run db:seed
 ```
 
-**Seeded Demo Accounts:**
-| Role | Email | Password |
-|---|---|---|
-| `ADMIN` | `admin@prompthub.dev` | `Admin123!` |
-| `USER` | `dab@prompthub.dev` | `PromptHub123!` |
-| `USER` | `son@prompthub.dev` | `PromptHub123!` |
-| `USER` | `phan@prompthub.dev` | `PromptHub123!` |
+**Seeded Demo Accounts (Sign in with either Username or Email):**
+| Role | Username | Email | Password |
+|---|---|---|---|
+| `ADMIN` | `admin` | `admin@prompthub.dev` | `Admin123!` |
+| `USER` | `dabber` | `dab@prompthub.dev` | `PromptHub123!` |
+| `USER` | `sonpham` | `son@prompthub.dev` | `PromptHub123!` |
+| `USER` | `phananh` | `phan@prompthub.dev` | `PromptHub123!` |
 
 ### 5. Run Frontend & Backend
 ```bash
@@ -88,9 +89,9 @@ npm run dev
 | Command | Description |
 |---|---|
 | `npm run dev` | Run client and server concurrently in watch mode |
-| `npm run db:migrate` | Apply PostgreSQL schema migrations |
+| `npm run db:migrate` | Apply PostgreSQL schema migrations (`001`, `002`) |
 | `npm run db:seed` | Seed demo users, categories, tags, entries, and curated harness skills |
-| `npm test` | Run backend integration tests and frontend component tests |
+| `npm test` | Run backend integration tests (49) and frontend component tests (27) |
 | `npm run lint` | Lint client and server codebases |
 | `npm run typecheck` | Run TypeScript type checking across workspaces |
 | `npm run build` | Build production bundles for client and server |
@@ -98,7 +99,7 @@ npm run dev
 
 ## Documentation & Release Artifacts
 
-- [Changelog (`v1.0.0`)](./CHANGELOG.md)
+- [Changelog (`v1.0.0` – `v1.0.1`)](./CHANGELOG.md)
 - [Presentation Deck (`docs/PromptHub-Presentation.pptx`)](./docs/PromptHub-Presentation.pptx) & [Speaker Notes](./docs/PRESENTATION_NOTES.md)
 - [Capability Map](./CAPABILITY_MAP.md)
 - [V1 Technical Specification](./SPEC.md)
@@ -106,12 +107,12 @@ npm run dev
 - [Implementation & Deployment Guide](./IMPLEMENTATION_GUIDE.md)
 - [OWASP Top 10 Security Matrix](./docs/OWASP_TOP_10.md)
 - [Database Schema & ERD](./docs/DATABASE_SCHEMA.md)
-- [Architecture Decision Records](./docs/decisions/)
+- [Architecture Decision Records (`ADR-001`..`ADR-005`)](./docs/decisions/)
 
 ## Team & Module Ownership
 
 | Member | GitHub | Role & Owned Modules |
 |---|---|---|
-| **Dabber** | `@DABnoREGRET` | Project Manager & Tech Lead — DB foundation, Entries CRUD & search API, Detail/Prompt Playground & Editor, AI Assistant, Docker/CI/CD & Cloud Deployment |
-| **Son Pham** | `@SonPham15` | Backend Engineer — Authentication (`bcryptjs` + JWT), RBAC middleware, Categories/Tags & Curated Skills API, Admin moderation API & security hardening (`helmet`, rate limiter) |
+| **Dabber** | `@DABnoREGRET` | Project Manager & Tech Lead — DB foundation, Entries CRUD & search API, Detail/Prompt Playground & Editor, OpenRouter Free AI Assistant, Docker/CI/CD & Cloud Deployment |
+| **Son Pham** | `@SonPham15` | Backend Engineer — Authentication (email/username login, `bcryptjs` + HS256 JWT), RBAC middleware, Categories/Tags & Curated Skills API, Admin moderation API & OWASP Top 10 hardening |
 | **Nguyễn Phan Anh** | `@phanh1475` | Frontend Engineer — React/Tailwind app shell, Dark Mode studio UI overhaul, Structured Prompt/`SKILL.md` Previewer, Curated Skills Directory & Detail pages, Bookmarks & Admin Console UI |

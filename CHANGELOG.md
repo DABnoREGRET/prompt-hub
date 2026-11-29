@@ -2,6 +2,14 @@
 
 All notable changes to **Prompt Hub** are documented in this file.
 
+## [1.0.1] - 2026-11-29
+
+### Added
+- **Email or Username Login (`PR #18`)**: Single `Email or Username` login input box supporting case-insensitive authentication by either email or username (`findUserRowByEmailOrUsername`, updated Zod validation on client and server).
+- **OWASP Top 10 & LLM Top 10 Security Hardening (`PR #19`)**: Strict `helmet` CSP (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `X-Request-Id`, `Cache-Control: no-store` on `/api/auth/*` and `/api/admin/*`, Nginx CSP & `Permissions-Policy`, HS256 JWT pinning, production 12-round bcrypt + constant-time login timing equalization, fail-fast `assertProductionSecrets`, scoped `/api` & `/api/ai` rate limiters, SSRF URL guards (`isSafePublicHttpUrl`, `assertAllowedOutboundUrl`), `<untrusted_content>` prompt-injection isolation, redacted security audit logger (`logSecurityEvent`), automated test suite (`server/tests/owasp-top10.test.ts`), and compliance matrix (`docs/OWASP_TOP_10.md`).
+- **OpenRouter Free-Only AI Integration (`PR #20`, `PR #21`)**: Integrated OpenRouter (`openrouter/free` and `*:free` models strictly enforced via `isFreeOpenRouterModel` / `resolveFreeOpenRouterModel`) as the primary AI Vault Assistant provider with resilient JSON fence extraction, null-field tolerance, automatic free-router retries, Gemini fallback, deterministic heuristic fallback, and `OpenRouter Free AI` UI attribution.
+- **Architecture & Documentation Sync (`PR #22`)**: Updated `SPEC.md`, `FUNCTIONAL_SPECIFICATION.md`, `CAPABILITY_MAP.md`, `docs/DATABASE_SCHEMA.md` (7-table ERD with `curated_skills`), `IMPLEMENTATION_GUIDE.md`, `README.md`, `docs/PRESENTATION_NOTES.md`, and added `ADR-005`.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added
