@@ -1,6 +1,25 @@
-import { ExternalLink, Plus, Shield, Star, Trash2 } from 'lucide-react';
+import {
+  Activity,
+  ExternalLink,
+  FolderPlus,
+  Plus,
+  Shield,
+  Star,
+  Trash2,
+  UserCheck,
+  UserX,
+  Users,
+} from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  createCategoryApi,
+  deleteCategoryApi,
+  fetchAdminStatsApi,
+  fetchAdminUsersApi,
+  updateAdminUserStatusApi,
+  type AdminStats,
+} from '../api/admin.api';
 import { ApiClientError } from '../api/client';
 import {
   createCuratedSkillApi,
@@ -8,16 +27,28 @@ import {
   fetchCuratedSkills,
   updateCuratedSkillApi,
 } from '../api/curatedSkills.api';
+import { fetchCategories } from '../api/entries.api';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/ui/StatusState';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import type { User } from '../types/auth';
 import type { CuratedSkillItem } from '../types/curatedSkill';
+import type { CategoryItem } from '../types/entry';
 
 export function AdminCuratedSkillsPage() {
+  const { user: currentUser } = useAuth();
   const { showToast } = useToast();
 
   const [skills, setSkills] = useState<CuratedSkillItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
+  const [topics, setTopics] = useState<CategoryItem[]>([]);
+  const [topicName, setTopicName] = useState('');
+  const [topicDescription, setTopicDescription] = useState('');
+  const [topicBusy, setTopicBusy] = useState(false);
 
   const [title, setTitle] = useState('');
   const [harness, setHarness] = useState('Claude Code');
@@ -49,9 +80,31 @@ export function AdminCuratedSkillsPage() {
     }
   }, []);
 
+  const loadAdminOverview = useCallback(async () => {
+    try {
+      const res = await fetchAdminStatsApi();
+      setStats(res.stats);
+    } catch {
+      // Optional telemetry panel degrades gracefully when unavailable
+    }
+    try {
+      const res = await fetchAdminUsersApi();
+      setUsers(res.users);
+    } catch {
+      // Optional user moderation panel degrades gracefully when unavailable
+    }
+    try {
+      const res = await fetchCategories();
+      setTopics(res.categories);
+    } catch {
+      // Optional topics manager degrades gracefully when unavailable
+    }
+  }, []);
+
   useEffect(() => {
     void loadSkills();
-  }, [loadSkills]);
+    void loadAdminOverview();
+  }, [loadSkills, loadAdminOverview]);
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
@@ -140,6 +193,62 @@ export function AdminCuratedSkillsPage() {
     }
   };
 
+  const handleCreateTopic = async (event: FormEvent) => {
+    event.preventDefault();
+    if (topicName.trim().length < 2 || topicBusy) return;
+    setTopicBusy(true);
+    try {
+      const res = await createCategoryApi({
+        name: topicName.trim(),
+        description: topicDescription.trim(),
+      });
+      setTopics((prev) => [...prev, res.category]);
+      setTopicName('');
+      setTopicDescription('');
+      showToast(`Added topic "${res.category.name}"`, 'success');
+    } catch (err) {
+      showToast(
+        err instanceof ApiClientError ? err.message : 'Unable to create topic.',
+        'error',
+      );
+    } finally {
+      setTopicBusy(false);
+    }
+  };
+
+  const handleDeleteTopic = async (topic: CategoryItem) => {
+    try {
+      await deleteCategoryApi(topic.id);
+      setTopics((prev) => prev.filter((item) => item.id !== topic.id));
+      showToast(`Removed topic "${topic.name}"`, 'info');
+    } catch (err) {
+      showToast(
+        err instanceof ApiClientError ? err.message : 'Unable to remove topic.',
+        'error',
+      );
+    }
+  };
+
+  const handleToggleUserStatus = async (target: User) => {
+    try {
+      const res = await updateAdminUserStatusApi(target.id, !target.isActive);
+      setUsers((prev) =>
+        prev.map((row) => (row.id === target.id ? res.user : row)),
+      );
+      showToast(
+        res.user.isActive
+          ? `Reactivated @${res.user.username}`
+          : `Deactivated @${res.user.username}`,
+        'info',
+      );
+    } catch (err) {
+      showToast(
+        err instanceof ApiClientError ? err.message : 'Unable to update user status.',
+        'error',
+      );
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -152,9 +261,9 @@ export function AdminCuratedSkillsPage() {
             Curated Harness Skills &amp; Plugins
           </h1>
           <p className="mt-1 text-sm text-[var(--p-muted)]">
-            Publish official skill repositories, MCP plugins, and verified{' '}
+            Publish official skill repositories, moderate workspace accounts, manage taxonomy topics, and verify{' '}
             <code className="font-mono text-xs text-[var(--p-ink)]">SKILL.md</code>{' '}
-            starters with external links.
+            starters.
           </p>
         </div>
         <Link
@@ -164,6 +273,65 @@ export function AdminCuratedSkillsPage() {
           View Public Directory
         </Link>
       </div>
+
+      {stats ? (
+        <section className="space-y-3 rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] p-5">
+          <div className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wide text-[var(--p-accent)]">
+            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+            Platform Telemetry
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] p-3">
+              <div className="font-mono text-[11px] uppercase text-[var(--p-muted)]">
+                Total Entries
+              </div>
+              <div className="mt-1 font-display text-2xl font-medium text-[var(--p-ink)]">
+                {stats.totalEntries}
+              </div>
+            </div>
+            <div className="rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] p-3">
+              <div className="font-mono text-[11px] uppercase text-[var(--p-muted)]">
+                SKILL.md Entries
+              </div>
+              <div className="mt-1 font-display text-2xl font-medium text-[var(--p-ink)]">
+                {stats.skillCount}
+              </div>
+            </div>
+            <div className="rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] p-3">
+              <div className="font-mono text-[11px] uppercase text-[var(--p-muted)]">
+                Curated Skills
+              </div>
+              <div className="mt-1 font-display text-2xl font-medium text-[var(--p-ink)]">
+                {stats.totalCuratedSkills}
+              </div>
+            </div>
+            <div className="rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] p-3">
+              <div className="font-mono text-[11px] uppercase text-[var(--p-muted)]">
+                Active Users
+              </div>
+              <div className="mt-1 font-display text-2xl font-medium text-[var(--p-ink)]">
+                {stats.activeUsers}/{stats.totalUsers}
+              </div>
+            </div>
+            <div className="rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] p-3">
+              <div className="font-mono text-[11px] uppercase text-[var(--p-muted)]">
+                Topics
+              </div>
+              <div className="mt-1 font-display text-2xl font-medium text-[var(--p-ink)]">
+                {stats.totalCategories}
+              </div>
+            </div>
+            <div className="rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] p-3">
+              <div className="font-mono text-[11px] uppercase text-[var(--p-muted)]">
+                Bookmarks
+              </div>
+              <div className="mt-1 font-display text-2xl font-medium text-[var(--p-ink)]">
+                {stats.totalBookmarks}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] p-6">
         <h2 className="font-display text-lg font-medium text-[var(--p-ink)]">
@@ -384,9 +552,12 @@ export function AdminCuratedSkillsPage() {
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-display text-base font-medium text-[var(--p-ink)]">
+                    <Link
+                      to={`/skills/${item.slug}`}
+                      className="font-display text-base font-medium text-[var(--p-ink)] hover:text-[var(--p-accent)] hover:underline"
+                    >
                       {item.title}
-                    </span>
+                    </Link>
                     <span className="rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2 py-0.5 font-mono text-xs text-[var(--p-accent)]">
                       {item.harness}
                     </span>
@@ -432,6 +603,160 @@ export function AdminCuratedSkillsPage() {
           </div>
         )}
       </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="space-y-4 rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] p-5">
+          <div className="flex items-center gap-2">
+            <FolderPlus className="h-4 w-4 text-[var(--p-accent)]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-medium text-[var(--p-ink)]">
+              Vault Taxonomy Topics ({topics.length})
+            </h2>
+          </div>
+
+          <form onSubmit={handleCreateTopic} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="admin-topic-name"
+                className="mb-1 block text-xs font-medium text-[var(--p-muted)]"
+              >
+                Topic Name
+              </label>
+              <input
+                id="admin-topic-name"
+                type="text"
+                value={topicName}
+                onChange={(e) => setTopicName(e.target.value)}
+                placeholder="e.g., Observability"
+                className="h-9 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-topic-description"
+                className="mb-1 block text-xs font-medium text-[var(--p-muted)]"
+              >
+                Topic Description
+              </label>
+              <input
+                id="admin-topic-description"
+                type="text"
+                value={topicDescription}
+                onChange={(e) => setTopicDescription(e.target.value)}
+                placeholder="Optional summary..."
+                className="h-9 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-end">
+              <button
+                type="submit"
+                disabled={topicBusy}
+                className="btn-tactile inline-flex h-9 w-full items-center justify-center gap-1 rounded-md bg-[var(--p-accent)] px-3 text-xs font-medium text-[var(--p-accent-ink)] disabled:opacity-60"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Topic
+              </button>
+            </div>
+          </form>
+
+          {topics.length > 0 ? (
+            <ul className="divide-y divide-[var(--p-hairline)] rounded border border-[var(--p-hairline)] bg-[var(--p-bg)]">
+              {topics.map((topic) => (
+                <li
+                  key={topic.id}
+                  className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
+                >
+                  <div>
+                    <span className="font-medium text-[var(--p-ink)]">{topic.name}</span>
+                    <span className="ml-2 font-mono text-xs text-[var(--p-muted)]">
+                      ({topic.entryCount ?? 0})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Remove topic ${topic.name}`}
+                    onClick={() => void handleDeleteTopic(topic)}
+                    className="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-xs text-rose-500 hover:bg-rose-500/20 dark:text-rose-300"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+
+        <section className="space-y-4 rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] p-5">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-[var(--p-accent)]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-medium text-[var(--p-ink)]">
+              Workspace Accounts ({users.length})
+            </h2>
+          </div>
+
+          {users.length > 0 ? (
+            <div className="divide-y divide-[var(--p-hairline)] rounded border border-[var(--p-hairline)] bg-[var(--p-bg)]">
+              {users.map((account) => {
+                const isSelf = currentUser?.id === account.id;
+                return (
+                  <div
+                    key={account.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-[var(--p-ink)]">
+                          @{account.username}
+                        </span>
+                        <span className="rounded border border-[var(--p-hairline)] bg-[var(--p-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--p-muted)]">
+                          {account.role}
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                            account.isActive
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                          }`}
+                        >
+                          {account.isActive ? 'ACTIVE' : 'DISABLED'}
+                        </span>
+                      </div>
+                      <p className="font-mono text-xs text-[var(--p-muted)]">
+                        {account.email}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isSelf}
+                      aria-label={
+                        account.isActive
+                          ? `Deactivate ${account.username}`
+                          : `Activate ${account.username}`
+                      }
+                      onClick={() => void handleToggleUserStatus(account)}
+                      className="btn-tactile inline-flex items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-surface)] px-2.5 py-1 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      {account.isActive ? (
+                        <>
+                          <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+                          Deactivate
+                        </>
+                      ) : (
+                        <>
+                          <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          Activate
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+        </section>
+      </div>
     </div>
   );
 }
