@@ -136,7 +136,7 @@ export function AiAssistantPanel({
               Analysis ({result.mode})
             </span>
             <span className="rounded border border-[var(--p-hairline)] bg-[var(--p-surface)] px-2 py-0.5 font-mono text-xs text-[var(--p-ink)]">
-              {result.source === 'gemini' ? 'Gemini AI' : 'Smart Analyzer'}
+              {result.source === 'openrouter' ? 'OpenRouter Free AI' : result.source === 'gemini' ? 'Gemini AI' : 'Smart Analyzer'}
             </span>
           </div>
 
