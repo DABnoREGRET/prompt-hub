@@ -6,6 +6,7 @@ import {
   updateUserActiveStatus,
 } from '../models/user.model.js';
 import { AppError } from '../utils/AppError.js';
+import { logSecurityEvent } from '../utils/securityLogger.js';
 
 export function getAdminStatsService(): Promise<PlatformStats> {
   return getPlatformStats();
@@ -32,5 +33,14 @@ export async function updateUserStatusService(
   if (!updated) {
     throw AppError.notFound('User not found');
   }
+
+  logSecurityEvent('ADMIN_USER_STATUS_CHANGED', {
+    actorId: actor.id,
+    actorUsername: actor.username,
+    targetUserId: updated.id,
+    targetUsername: updated.username,
+    isActive: updated.isActive,
+  });
+
   return updated;
 }
