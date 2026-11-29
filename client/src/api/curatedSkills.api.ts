@@ -20,6 +20,14 @@ export function fetchCuratedSkills(params?: {
   );
 }
 
+export function fetchCuratedSkillBySlug(
+  slugOrId: string,
+): Promise<{ skill: CuratedSkillItem }> {
+  return apiRequest<{ skill: CuratedSkillItem }>(
+    `/curated-skills/${encodeURIComponent(slugOrId)}`,
+  );
+}
+
 export function createCuratedSkillApi(
   payload: CreateCuratedSkillPayload,
 ): Promise<{ skill: CuratedSkillItem }> {

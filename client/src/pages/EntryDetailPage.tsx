@@ -11,7 +11,7 @@ import {
   Terminal,
   Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiClientError } from '../api/client';
 import {
@@ -21,6 +21,10 @@ import {
   removeBookmarkApi,
 } from '../api/entries.api';
 import { AiAssistantPanel } from '../components/entries/AiAssistantPanel';
+import {
+  EntryContentPreview,
+  extractTemplateVariables,
+} from '../components/entries/EntryContentPreview';
 import { PromptPlayground } from '../components/entries/PromptPlayground';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/ui/StatusState';
 import { useAuth } from '../context/AuthContext';
@@ -73,6 +77,11 @@ export function EntryDetailPage() {
   const canModify = Boolean(
     user && entry && (user.id === entry.authorId || user.role === 'ADMIN'),
   );
+
+  const hasSkillVariables = useMemo(() => {
+    if (!entry || entry.entryType !== 'SKILL') return false;
+    return extractTemplateVariables(entry.content).length > 0;
+  }, [entry]);
 
   const handleCopyRaw = async () => {
     if (!entry) return;
@@ -351,22 +360,15 @@ export function EntryDetailPage() {
             </div>
           </header>
 
-          {entry.entryType === 'PROMPT' ? (
+          {entry.entryType === 'PROMPT' || hasSkillVariables ? (
             <PromptPlayground content={entry.content} />
           ) : null}
 
-          <section className="rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] p-5">
-            <h2 className="mb-3 font-mono text-xs font-medium uppercase tracking-wide text-[var(--p-muted)]">
-              {entry.entryType === 'SKILL'
-                ? 'SKILL.md Portable Definition (YAML + Workflow)'
-                : entry.entryType === 'PROMPT'
-                  ? 'Raw Prompt Template'
-                  : 'Source Code'}
-            </h2>
-            <pre className="overflow-x-auto whitespace-pre-wrap rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)] sm:text-sm">
-              <code>{entry.content}</code>
-            </pre>
-          </section>
+          <EntryContentPreview
+            entryType={entry.entryType}
+            language={entry.language}
+            content={entry.content}
+          />
 
           {isAuthenticated ? (
             <AiAssistantPanel
