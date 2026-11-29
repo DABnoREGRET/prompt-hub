@@ -1,11 +1,12 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
-import { EmptyState } from './components/ui/StatusState';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { AdminCuratedSkillsPage } from './pages/AdminCuratedSkillsPage';
+import { BookmarksPage } from './pages/BookmarksPage';
+import { CuratedSkillDetailPage } from './pages/CuratedSkillDetailPage';
 import { CuratedSkillsPage } from './pages/CuratedSkillsPage';
 import { EntryDetailPage } from './pages/EntryDetailPage';
 import { EntryFormPage } from './pages/EntryFormPage';
@@ -22,6 +23,7 @@ export function AppRoutes() {
         <Routes>
           <Route path="/" element={<ExploreShellPage />} />
           <Route path="/skills" element={<CuratedSkillsPage />} />
+          <Route path="/skills/:slug" element={<CuratedSkillDetailPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/entries/:id" element={<EntryDetailPage />} />
@@ -37,10 +39,7 @@ export function AppRoutes() {
             path="/bookmarks"
             element={
               <ProtectedRoute>
-                <EmptyState
-                  title="Bookmarks"
-                  description="Saved public snippets, prompts, and SKILL.md files will appear here."
-                />
+                <BookmarksPage />
               </ProtectedRoute>
             }
           />

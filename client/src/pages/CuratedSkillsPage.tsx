@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight,
   BookOpen,
   Check,
   Copy,
@@ -224,7 +225,12 @@ export function CuratedSkillsPage() {
 
                   <div>
                     <h2 className="font-display text-xl font-medium text-[var(--p-ink)]">
-                      {skill.title}
+                      <Link
+                        to={`/skills/${skill.slug}`}
+                        className="hover:text-[var(--p-accent)] hover:underline"
+                      >
+                        {skill.title}
+                      </Link>
                     </h2>
                     <p className="mt-1.5 text-sm leading-relaxed text-[var(--p-muted)]">
                       {skill.description}
@@ -234,7 +240,10 @@ export function CuratedSkillsPage() {
                   {skill.installCommand ? (
                     <div className="flex items-center justify-between gap-2 rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] px-3 py-2 text-[var(--p-code-ink)]">
                       <code className="flex items-center gap-2 truncate font-mono text-xs">
-                        <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--p-accent)]" aria-hidden="true" />
+                        <Terminal
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--p-accent)]"
+                          aria-hidden="true"
+                        />
                         {skill.installCommand}
                       </code>
                       <button
@@ -323,6 +332,13 @@ export function CuratedSkillsPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <Link
+                      to={`/skills/${skill.slug}`}
+                      className="btn-tactile inline-flex items-center gap-1 rounded border border-[var(--p-accent)]/50 bg-[var(--p-accent)]/10 px-2.5 py-1 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)]"
+                    >
+                      View Skill Detail
+                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                    </Link>
                     <a
                       href={skill.repoUrl}
                       target="_blank"
