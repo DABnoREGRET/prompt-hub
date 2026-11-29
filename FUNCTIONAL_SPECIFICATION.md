@@ -1,64 +1,68 @@
 # Functional Specification — Prompt Hub
 
-Reference spec: [SPEC.md](./SPEC.md)
+Reference spec: [SPEC.md](./SPEC.md) | Security matrix: [docs/OWASP_TOP_10.md](./docs/OWASP_TOP_10.md)
 
 ## 1. System Overview & Actors
 
-Prompt Hub provides a unified developer workspace for storing, categorizing, discovering, and testing reusable code snippets and parameterized AI prompts.
+Prompt Hub provides a unified developer workspace for storing, categorizing, discovering, previewing, and testing reusable code snippets (`SNIPPET`), parameterized AI prompts (`PROMPT`), portable `SKILL.md` agent workflows (`SKILL`), and curated plugins for AI coding harnesses.
 
 | Actor | Role Code | Description |
 |---|---|---|
-| **Guest** | `GUEST` | Unauthenticated visitor browsing public entries and testing prompt templates locally in-browser |
-| **Member User** | `USER` | Registered developer who owns personal/public entries, manages bookmarks, and uses AI assistant features |
-| **Administrator** | `ADMIN` | Platform moderator who manages taxonomy categories, moderates public entries, and manages user active status |
+| **Guest** | `GUEST` | Unauthenticated visitor browsing public entries, inspecting formatted previews, browsing curated AI harness skills, and testing prompt templates locally in-browser |
+| **Member User** | `USER` | Registered developer who owns personal/public entries (`SNIPPET`, `PROMPT`, `SKILL`), manages bookmarks, and uses the AI Vault Assistant |
+| **Administrator** | `ADMIN` | Platform moderator who manages curated AI harness skills, taxonomy topics/categories, platform telemetry, entry moderation, and workspace account active status |
 
 ## 2. Role-Based Permissions Matrix
 
 | Capability | Guest | User (`USER`) | Admin (`ADMIN`) |
 |---|---|---|---|
-| Browse, search, filter, sort public entries | Allowed | Allowed | Allowed |
-| View public entry detail + copy + Prompt Playground | Allowed | Allowed | Allowed |
-| Register / Login / Logout / View own profile (`/me`) | Register / Login | Logout / `/me` | Logout / `/me` |
+| Browse, search, filter, sort public entries + Quick Preview modal | Allowed | Allowed | Allowed |
+| View public entry detail, YAML frontmatter preview, copy/download `SKILL.md`, Prompt Playground | Allowed | Allowed | Allowed |
+| Browse Curated AI Harness Skills (`/skills`) & detail pages (`/skills/:slug`) | Allowed | Allowed | Allowed |
+| Register / Login (email or username) / Logout / View own profile (`/me`) | Register / Login | Logout / `/me` | Logout / `/me` |
 | View private entries | Denied (`403`/`404`) | Own entries only | Own entries + moderated view |
-| Create new snippet or AI prompt | Denied (`401`) | Allowed | Allowed |
+| Create new `SNIPPET`, `PROMPT`, or `SKILL` entry | Denied (`401`) | Allowed | Allowed |
 | Edit or delete an entry | Denied (`401`) | Own entries only (`403` otherwise) | Any entry |
-| Bookmark / unbookmark public entries | Denied (`401`) | Allowed | Allowed |
-| Run AI Assistant (`/api/ai/analyze`) | Denied (`401`) | Allowed | Allowed |
-| Create / update / delete Categories | Denied (`401`) | Denied (`403`) | Allowed |
-| View Admin Dashboard & toggle user active status | Denied (`401`) | Denied (`403`) | Allowed |
+| Bookmark / unbookmark public entries & view `/bookmarks` | Denied (`401`) | Allowed | Allowed |
+| Run AI Vault Assistant (`/api/ai/analyze`) | Denied (`401`) | Allowed | Allowed |
+| Create / update / delete Curated Harness Skills (`/api/curated-skills`) | Denied (`401`) | Denied (`403`) | Allowed |
+| Create / update / delete Categories/Topics (`/api/categories`) | Denied (`401`) | Denied (`403`) | Allowed |
+| View Admin Telemetry (`/api/admin/stats`) & toggle user active status (`/api/admin/users/:id/status`) | Denied (`401`) | Denied (`403`) | Allowed (self-deactivation blocked `400`) |
 
 ## 3. Core Use Cases
 
-### UC-01: User Registration, Login, Logout & Session Restore
+### UC-01: User Registration, Email-or-Username Login, Logout & Session Restore
 - **Actors**: Guest, User, Admin
 - **Flow**:
-  1. Guest submits registration form (`username`, `email`, `password`). Frontend validates fields; backend validates with Zod, checks uniqueness (`409` on duplicate email/username), hashes password with `bcryptjs`, persists user with `USER` role, and returns `{ token, user }`.
-  2. Existing user submits login (`email`, `password`). Backend verifies bcrypt hash (`401` on mismatch or deactivated account) and returns JWT + sanitized user object.
+  1. Guest submits registration form (`username`, `email`, `password`). Frontend validates fields; backend validates with Zod, checks uniqueness (`409` on duplicate email/username), hashes password with `bcryptjs` (cost 12 in production), persists user with `USER` role, and returns `{ token, user }`.
+  2. Existing user submits login entering either their **email or username** in the single `Email or Username` box plus `password`. Backend looks up by case-insensitive `email` or `username` (`findUserRowByEmailOrUsername`), performs constant-time bcrypt verification (with dummy hash on missing user to prevent timing enumeration), enforces `is_active` (`403 ACCOUNT_DEACTIVATED`), and returns an HS256-signed JWT + sanitized user object (`Cache-Control: no-store`).
   3. Frontend persists token in `localStorage` and hydrates `AuthContext` via `GET /api/auth/me`.
-  4. Logout clears local token and calls `POST /api/auth/logout` for clean session state.
+  4. Logout clears local token and calls `POST /api/auth/logout`.
 
-### UC-02: Explore Public Vault (List, Search, Filter, Sort, Pagination)
+### UC-02: Explore Public Vault (List, Search, Filter, Sort, Pagination & Quick Preview)
 - **Actors**: Guest, User, Admin
 - **Flow**:
   1. Visitor opens Explore (`/`); frontend calls `GET /api/entries?page=1&pageSize=12&sortBy=newest`.
   2. Visitor searches by keyword (`q`, debounced 300ms) across title, description, content, and tags.
-  3. Visitor filters by `type` (`SNIPPET` | `PROMPT`), `category` (slug), `language` (e.g., `typescript`, `python`, `sql`, `markdown`), or `tag`.
-  4. Visitor sorts by `newest`, `popular` (bookmark count), or `title`.
-  5. URL query params stay synchronized so filtered views are shareable and bookmarkable.
+  3. Visitor filters by `type` (`SNIPPET` | `PROMPT` | `SKILL`), `category` (slug), `language`, or `tag`.
+  4. Visitor sorts by `newest`, `popular` (bookmark count), or `title`, with URL query params synchronized.
+  5. Clicking **Preview** on any `EntryPreviewCard` opens a **Quick Preview** modal displaying formatted YAML frontmatter, highlighted `{{variables}}`, line/token telemetry, copy button, and direct link to `/entries/:id`.
 
-### UC-03: Entry Detail & Interactive Prompt Playground
+### UC-03: Entry Detail, Structured Previewer & Interactive Prompt Playground
 - **Actors**: Guest, User, Admin
 - **Flow**:
   1. Selecting any card navigates to `/entries/:id` and fetches `GET /api/entries/:id`.
-  2. Syntax-formatted viewer displays code/prompt content with a one-click **Copy** button and feedback toast.
-  3. If `entryType === 'PROMPT'`, the **Prompt Playground** automatically parses `{{variable_name}}` placeholders from `content`, renders dynamic inputs, and updates the live compiled prompt preview in real time for immediate copying.
+  2. `EntryContentPreview` extracts YAML frontmatter (`--- ... ---`) into a structured **SKILL.md Frontmatter Manifest** card, highlights `{{variable}}` tokens, displays line count and estimated token count (`~N tokens`), and toggles between **Formatted Preview** and line-numbered **Raw Source**.
+  3. One-click **Copy Content** / **Copy SKILL.md** and **Download SKILL.md** trigger clipboard/file download with toast confirmation.
+  4. For `PROMPT` entries (and `SKILL` entries containing `{{variables}}`), the **Prompt Playground** parses placeholders into live input fields for real-time interpolation and copying.
 
-### UC-04: Create Snippet or AI Prompt
+### UC-04: Create Snippet, AI Prompt, or `SKILL.md` Workflow
 - **Actors**: User, Admin
 - **Flow**:
   1. Authenticated user navigates to `/new` (`New Entry`).
-  2. Completes `title`, `entryType` (`SNIPPET` or `PROMPT`), `language`, `categoryId`, `visibility` (`PUBLIC` or `PRIVATE`), optional `description`, `content`, and up to 8 `tags`.
-  3. Submits `POST /api/entries`; backend validates payload, upserts normalized tags inside a transaction, creates entry with `authorId = req.user.id`, and redirects to `/entries/:id`.
+  2. Completes `title`, `entryType` (`SNIPPET`, `PROMPT`, or `SKILL`), `language`, `categoryId`, `visibility` (`PUBLIC` or `PRIVATE`), optional `description`, `content`, and up to 8 `tags`.
+  3. When `entryType === 'SKILL'`, an **Insert SKILL.md Template** button pre-fills valid YAML frontmatter and workflow sections.
+  4. Submits `POST /api/entries`; backend validates payload, upserts normalized tags inside a transaction, creates entry with `authorId = req.user.id`, and redirects to `/entries/:id`.
 
 ### UC-05: Update Own Entry
 - **Actors**: Author (`USER`), Admin (`ADMIN`)
@@ -70,7 +74,7 @@ Prompt Hub provides a unified developer workspace for storing, categorizing, dis
 - **Actors**: Author (`USER`), Admin (`ADMIN`)
 - **Flow**:
   1. Owner or Admin clicks **Delete** and confirms in modal dialog.
-  2. Sends `DELETE /api/entries/:id`; backend enforces ownership/admin RBAC, cascades `entry_tags` & `bookmarks`, and returns `204` or `{ deleted: true }`.
+  2. Sends `DELETE /api/entries/:id`; backend enforces ownership/admin RBAC, cascades `entry_tags` & `bookmarks`, and returns `204`.
 
 ### UC-07: Personal Vault (`My Vault`)
 - **Actors**: User, Admin
@@ -80,47 +84,59 @@ Prompt Hub provides a unified developer workspace for storing, categorizing, dis
 ### UC-08: Bookmarks
 - **Actors**: User, Admin
 - **Flow**:
-  1. Clicking the bookmark toggle calls `POST /api/entries/:id/bookmark` (add) or `DELETE /api/entries/:id/bookmark` (remove) with optimistic UI update and rollback on error.
-  2. Visiting `/bookmarks` calls `GET /api/bookmarks` to list saved public entries.
+  1. Clicking the bookmark toggle calls `POST /api/entries/:id/bookmark` or `DELETE /api/entries/:id/bookmark` with optimistic UI update and rollback on error.
+  2. Visiting `/bookmarks` calls `GET /api/bookmarks` to list saved public entries with type filter pills (`ALL`, `SNIPPET`, `PROMPT`, `SKILL`) and immediate removal upon unbookmarking.
 
-### UC-09: Admin Category Management & Moderation
+### UC-09: Admin Console (Telemetry, Curated Skills, Taxonomy Topics & Account Moderation)
 - **Actors**: Admin (`ADMIN`)
 - **Flow**:
-  1. Admin accesses `/admin` (non-admins redirected; API returns `403`).
-  2. Admin creates/edits/deletes categories (`POST/PATCH/DELETE /api/categories`)—preventing deletion if entries still reference a category or reassigning cleanly.
-  3. Admin reviews user list (`GET /api/admin/users`), activates/deactivates accounts (`PATCH /api/admin/users/:id/status`), and views vault metrics (`GET /api/admin/stats`).
+  1. Admin accesses `/admin` (non-admins blocked with `403 — Access Restricted`; API returns `403` and logs `RBAC_ACCESS_DENIED`).
+  2. **Platform Telemetry** displays live totals from `GET /api/admin/stats` (total entries, `SKILL.md` entries, curated skills, active/total users, topics, bookmarks).
+  3. **Curated Harness Skills** form creates, features/unfeatures, and deletes curated skill records (`POST/PATCH/DELETE /api/curated-skills`).
+  4. **Vault Taxonomy Topics** manages categories (`POST/DELETE /api/categories`).
+  5. **Workspace Accounts** lists users (`GET /api/admin/users`, omitting `password_hash`) and toggles active status (`PATCH /api/admin/users/:id/status`), blocking self-deactivation (`400 SELF_DEACTIVATION_FORBIDDEN`) and logging `ADMIN_USER_STATUS_CHANGED`.
 
-### UC-10: AI Snippet & Prompt Assistant (Bonus)
+### UC-10: AI Vault Assistant (`/api/ai/analyze`)
 - **Actors**: User, Admin
 - **Flow**:
-  1. In Entry Editor or Detail view, user clicks **AI Analyze** (`mode`: `explain` | `improve` | `suggest-tags`).
-  2. Backend `POST /api/ai/analyze` calls Google Gemini API when `GEMINI_API_KEY` is configured, or falls back deterministically to a local static analyzer (extracting `{{variables}}`, detecting language/complexity, and proposing concise tags & summary) so the feature remains 100% functional without external quota failures.
+  1. In Entry Editor or Detail view, user clicks **Explain**, **Improve**, or **Suggest Tags**.
+  2. Backend `POST /api/ai/analyze` (rate-limited via `createAiRateLimiter`) wraps untrusted content in `<untrusted_content>` tags and routes to **OpenRouter free-only models** (`openrouter/free` / `*:free` enforced by `isFreeOpenRouterModel`) when `OPENROUTER_API_KEY` is configured, falling back to Google Gemini (if `GEMINI_API_KEY` is set) or the deterministic offline heuristic analyzer so the feature always succeeds cleanly.
+
+### UC-11: Curated AI Harness Skills Directory (`/skills`) & Detail Page (`/skills/:slug`)
+- **Actors**: Guest, User, Admin
+- **Flow**:
+  1. Visitor opens `/skills`, searches by keyword or filters by target harness (`Claude Code`, `MCP / Browser`, `Universal SKILL.md`, etc.), copies CLI install commands or `SKILL.md` starters, and follows verified Repository/Docs links.
+  2. Clicking any skill title or **View Skill Detail** opens `/skills/:slug`, fetching `GET /api/curated-skills/:slugOrId`, rendering full harness/category/featured badges, CLI install command copy, **Copy SKILL.md**, **Download SKILL.md**, `EntryContentPreview`, and `PromptPlayground` when `{{variables}}` are present.
 
 ## 4. Input Validation Rules (Frontend & Backend Parity)
 
 | Field | Constraints | Error Code / Status |
 |---|---|---|
-| `username` | Required, 3–30 chars, alphanumeric + `_` / `-` | `422 VALIDATION_ERROR` |
-| `email` | Required, valid email format, lowercase normalized, max 255 chars | `422 VALIDATION_ERROR` / `409 EMAIL_TAKEN` |
-| `password` | Required, 8–72 chars, at least 1 letter and 1 number | `422 VALIDATION_ERROR` |
+| `login.email` | Required, valid email (`<= 255` chars) OR valid username (`3–30` chars `[a-z0-9_-]`), trimmed & lowercased | `422 VALIDATION_ERROR` |
+| `register.username` | Required, 3–30 chars, alphanumeric + `_` / `-` | `422` / `409 USERNAME_TAKEN` |
+| `register.email` | Required, valid email format, lowercase normalized, max 255 chars | `422` / `409 EMAIL_TAKEN` |
+| `password` | Register: 8–72 chars, >= 1 letter & >= 1 number; Login: non-empty | `422 VALIDATION_ERROR` |
 | `entry.title` | Required, 3–120 chars, trimmed | `422 VALIDATION_ERROR` |
-| `entry.entryType` | Enum: `'SNIPPET' \| 'PROMPT'` | `422 VALIDATION_ERROR` |
+| `entry.entryType` | Enum: `'SNIPPET' \| 'PROMPT' \| 'SKILL'` | `422 VALIDATION_ERROR` |
 | `entry.language` | Required, 1–40 chars (e.g. `typescript`, `python`, `sql`, `markdown`) | `422 VALIDATION_ERROR` |
 | `entry.visibility` | Enum: `'PUBLIC' \| 'PRIVATE'` | `422 VALIDATION_ERROR` |
 | `entry.content` | Required, 10–20,000 chars | `422 VALIDATION_ERROR` |
 | `entry.description` | Optional, max 500 chars | `422 VALIDATION_ERROR` |
 | `entry.tags` | Optional array, max 8 items, each 1–24 chars lowercase slug | `422 VALIDATION_ERROR` |
 | `category.name` | Required, 2–50 chars, unique slug | `422` / `409 CATEGORY_EXISTS` |
+| `curatedSkill.repoUrl` / `docsUrl` | Valid public HTTP/HTTPS URL (`<= 500` chars); blocks `javascript:`, credentials, loopback, private RFC1918 & `169.254.169.254` metadata IPs | `422 VALIDATION_ERROR` |
 
 ## 5. UI State Matrix
 
-Every interactive screen implements explicit, accessible (`role="status"` / `aria-live`) states:
+Every interactive screen implements explicit, accessible (`role="status"` / `role="alert"`) states in both Dark and Light studio themes:
 
 | Screen | Loading State | Empty State | Error State | Success State |
 |---|---|---|---|---|
-| **Explore (`/`)** | 6-card responsive skeleton grid | "No snippets or prompts match your filters" + **Reset Filters** button | Inline alert banner with **Retry** button | Grid of entry cards + pagination footer |
-| **Entry Detail (`/entries/:id`)** | Header + code block skeleton | `404` card with **Back to Explore** link | Permission denied (`403`) or network error + Retry | Highlighted content, Copy toast, Prompt Playground |
-| **My Vault (`/vault`)** | Table/card skeleton | "Your vault is empty" + **Create First Entry** CTA | Error banner + Retry | Filterable list with Edit/Delete/Visibility badges |
-| **Bookmarks (`/bookmarks`)** | Card skeleton | "No bookmarks saved yet" + **Browse Explore** CTA | Error banner + Retry | Saved entries grid with instant unbookmark |
-| **Entry Form (`/new`, `/edit`)** | Category select skeleton / disabled submit spinner | `—` | Field-level inline validation + API error banner | Redirect to detail + success toast |
-| **Admin (`/admin`)** | Stats + table skeleton | "No users/categories found" | `403` guard notice or error banner + Retry | Category CRUD + User status toggles + toast |
+| **Explore (`/`)** | 6-card responsive skeleton grid | "No entries match your filters" + **Reset Filters** button | Inline alert banner with **Retry** button | Hero specimen + grid of cards + Quick Preview modal + pagination |
+| **Entry Detail (`/entries/:id`)** | Header + content skeleton | `404` card with **Back to Explore** link | Permission denied (`403`) or network error + Retry | `EntryContentPreview` (YAML manifest / Raw toggle), Copy/Download, `PromptPlayground`, `AiAssistantPanel` |
+| **Curated Skills (`/skills`)** | 4-card skeleton | "No curated skills match your filter" + **Reset Filters** | Error banner + Retry | Filterable skill cards with CLI install copy, `SKILL.md` preview, links to `/skills/:slug` & external repos |
+| **Skill Detail (`/skills/:slug`)** | Detail skeleton | `404` card with **Browse Curated Skills** link | Error banner + Retry | Harness/category badges, CLI install copy, Copy/Download `SKILL.md`, `EntryContentPreview` |
+| **My Vault (`/vault`)** | Card skeleton | "Your vault is empty" + **Create First Entry** CTA | Error banner + Retry | Filterable list with Edit/Delete modal & visibility badges |
+| **Bookmarks (`/bookmarks`)** | Card skeleton | "No bookmarked entries yet" + **Browse Explore** CTA | Error banner + Retry | Type-filtered saved entries grid with instant unbookmark removal |
+| **Entry Form (`/new`, `/edit`)** | Disabled submit spinner | `—` | Field-level inline validation + API error banner | Redirect to detail + success toast; `Insert SKILL.md Template` helper |
+| **Admin (`/admin`)** | Stats + list skeleton | "No curated skills published yet" | `403 — Access Restricted` guard or error banner | Platform Telemetry, Curated Skills CRUD, Vault Taxonomy Topics, Workspace Accounts moderation |
