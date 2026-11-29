@@ -78,16 +78,16 @@ export function LoginPage() {
             htmlFor="login-email"
             className="block text-sm font-medium text-[var(--p-ink)]"
           >
-            Email
+            Email or Username
           </label>
           <input
             id="login-email"
-            type="email"
-            autoComplete="email"
+            type="text"
+            autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
-            placeholder="you@example.com"
+            placeholder="you@example.com or username"
           />
           {fieldErrors.email ? (
             <p className="mt-1 text-xs text-rose-500">{fieldErrors.email}</p>

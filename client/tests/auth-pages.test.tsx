@@ -62,6 +62,44 @@ describe('Auth Pages, ProtectedRoute & UI Status Primitives', () => {
     expect(await screen.findByText('phananh')).toBeInTheDocument();
   });
 
+  it('allows signing in with a username in the same Email or Username input box', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          token: 'jwt-username-token',
+          user: {
+            id: 2,
+            username: 'phananh',
+            email: 'phan@prompthub.dev',
+            role: 'USER',
+            isActive: true,
+            createdAt: '2026-11-26T08:00:00.000Z',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    renderWithProviders('/login');
+    const user = userEvent.setup();
+
+    const identifierInput = screen.getByLabelText(/email or username/i);
+    expect(identifierInput).toHaveAttribute('type', 'text');
+    await user.type(identifierInput, 'phananh');
+    await user.type(screen.getByLabelText(/password/i), 'PromptHub123!');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    await waitFor(() => {
+      expect(localStorage.getItem('prompthub_token')).toBe('jwt-username-token');
+    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/login'),
+      expect.objectContaining({
+        body: JSON.stringify({ email: 'phananh', password: 'PromptHub123!' }),
+      }),
+    );
+  });
+
   it('displays server 401 error alert when login fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(
