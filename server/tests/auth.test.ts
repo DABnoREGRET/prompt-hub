@@ -101,6 +101,29 @@ describe('Auth API & RBAC Middleware', () => {
     expect(res.body.user.password_hash).toBeUndefined();
   });
 
+  it('logs in seeded user using username in the same login field (case-insensitive)', async () => {
+    const app = createApp();
+    const res = await request(app).post('/api/auth/login').send({
+      email: 'DABBER',
+      password: 'PromptHub123!',
+    });
+
+    expect(res.status).toBe(200);
+    expect(typeof res.body.token).toBe('string');
+    expect(res.body.user).toMatchObject({
+      username: 'dabber',
+      email: 'dab@prompthub.dev',
+      role: 'USER',
+    });
+
+    const unknownUsername = await request(app).post('/api/auth/login').send({
+      email: 'nonexistent_user',
+      password: 'PromptHub123!',
+    });
+    expect(unknownUsername.status).toBe(401);
+    expect(unknownUsername.body.error.code).toBe('INVALID_CREDENTIALS');
+  });
+
   it('rejects invalid credentials with 401 INVALID_CREDENTIALS', async () => {
     const app = createApp();
 
