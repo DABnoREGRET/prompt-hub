@@ -1,6 +1,7 @@
 import {
   createUser,
   findUserRowByEmail,
+  findUserRowByEmailOrUsername,
   findUserRowByUsername,
   PublicUser,
   toPublicUser,
@@ -39,16 +40,16 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
   return { token, user };
 }
 
-/** Authenticates an active user by email and password, issuing a fresh JWT. */
+/** Authenticates an active user by email or username and password, issuing a fresh JWT. */
 export async function loginUser(input: LoginInput): Promise<AuthResult> {
-  const row = await findUserRowByEmail(input.email);
+  const row = await findUserRowByEmailOrUsername(input.email);
   if (!row) {
-    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email/username or password');
   }
 
   const matches = await verifyPassword(input.password, row.password_hash);
   if (!matches) {
-    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email/username or password');
   }
 
   if (!row.is_active) {

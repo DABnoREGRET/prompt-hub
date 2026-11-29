@@ -64,6 +64,20 @@ export async function findUserRowByEmail(email: string): Promise<UserRow | null>
   return res.rows[0] ?? null;
 }
 
+export async function findUserRowByEmailOrUsername(
+  identifier: string,
+): Promise<UserRow | null> {
+  const db = await getDb();
+  const res = await db.query<UserRow>(
+    `SELECT id, username, email, password_hash, role, is_active, created_at
+     FROM users
+     WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)
+     LIMIT 1`,
+    [identifier],
+  );
+  return res.rows[0] ?? null;
+}
+
 export async function findUserRowByUsername(
   username: string,
 ): Promise<Pick<UserRow, 'id' | 'username'> | null> {

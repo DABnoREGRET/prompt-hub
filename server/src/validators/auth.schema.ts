@@ -1,5 +1,17 @@
 import { z } from 'zod';
 
+const emailOrUsernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine(
+    (val) =>
+      val.includes('@')
+        ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) && val.length <= 255
+        : /^[a-z0-9_-]{3,30}$/.test(val),
+    'Please provide a valid email or username',
+  );
+
 export const registerSchema = z.object({
   username: z
     .string()
@@ -25,11 +37,7 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email('Please provide a valid email address'),
+  email: emailOrUsernameSchema,
   password: z.string().min(1, 'Password is required'),
 });
 

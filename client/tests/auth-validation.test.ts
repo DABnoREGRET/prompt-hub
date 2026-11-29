@@ -2,16 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { loginFormSchema, registerFormSchema } from '../src/validation/auth.schema';
 
 describe('Auth Form Validation Schemas', () => {
-  it('accepts valid login credentials and normalizes email casing', () => {
-    const parsed = loginFormSchema.safeParse({
+  it('accepts valid login credentials using email or username and normalizes casing', () => {
+    const emailParsed = loginFormSchema.safeParse({
       email: '  Dab@PromptHub.dev ',
       password: 'PromptHub123!',
     });
 
-    expect(parsed.success).toBe(true);
-    if (parsed.success) {
-      expect(parsed.data.email).toBe('dab@prompthub.dev');
+    expect(emailParsed.success).toBe(true);
+    if (emailParsed.success) {
+      expect(emailParsed.data.email).toBe('dab@prompthub.dev');
     }
+
+    const usernameParsed = loginFormSchema.safeParse({
+      email: '  Dabber ',
+      password: 'PromptHub123!',
+    });
+
+    expect(usernameParsed.success).toBe(true);
+    if (usernameParsed.success) {
+      expect(usernameParsed.data.email).toBe('dabber');
+    }
+
+    expect(
+      loginFormSchema.safeParse({ email: 'a', password: 'PromptHub123!' }).success,
+    ).toBe(false);
+    expect(
+      loginFormSchema.safeParse({ email: 'invalid@', password: 'PromptHub123!' }).success,
+    ).toBe(false);
   });
 
   it('rejects weak passwords and mismatched confirmation on registration', () => {
