@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import adminRoutes from './admin.routes.js';
 import aiRoutes from './ai.routes.js';
 import authRoutes from './auth.routes.js';
 import bookmarksRoutes from './bookmarks.routes.js';
@@ -18,5 +19,6 @@ apiRouter.use('/entries', entriesRoutes);
 apiRouter.use('/bookmarks', bookmarksRoutes);
 apiRouter.use('/ai', aiRoutes);
 apiRouter.use('/curated-skills', curatedSkillsRoutes);
+apiRouter.use('/admin', adminRoutes);
 
 export default apiRouter;

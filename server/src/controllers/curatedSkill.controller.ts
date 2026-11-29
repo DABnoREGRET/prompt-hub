@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import {
   createCuratedSkillService,
   deleteCuratedSkillService,
+  getCuratedSkillBySlugOrIdService,
   listCuratedSkillsService,
   updateCuratedSkillService,
 } from '../services/curatedSkill.service.js';
@@ -22,6 +23,20 @@ export async function listCuratedSkillsHandler(
     const query = req.query as unknown as ListCuratedSkillsQuery;
     const skills = await listCuratedSkillsService(query);
     res.status(200).json({ skills });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getCuratedSkillDetailHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const slugOrId = String(req.params.slugOrId ?? '');
+    const skill = await getCuratedSkillBySlugOrIdService(slugOrId);
+    res.status(200).json({ skill });
   } catch (err) {
     next(err);
   }
