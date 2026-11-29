@@ -104,6 +104,7 @@ npm run dev
 - [V1 Technical Specification](./SPEC.md)
 - [Functional Specification](./FUNCTIONAL_SPECIFICATION.md)
 - [Implementation & Deployment Guide](./IMPLEMENTATION_GUIDE.md)
+- [OWASP Top 10 Security Matrix](./docs/OWASP_TOP_10.md)
 - [Database Schema & ERD](./docs/DATABASE_SCHEMA.md)
 - [Architecture Decision Records](./docs/decisions/)
 
