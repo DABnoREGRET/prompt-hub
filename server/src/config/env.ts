@@ -27,6 +27,8 @@ function parseOrigins(raw: string): string[] {
     .filter(Boolean);
 }
 
+const isTestEnv = process.env.NODE_ENV === 'test';
+
 export const env = {
   PORT: Number(process.env.PORT) || 4000,
   NODE_ENV: process.env.NODE_ENV || 'development',
@@ -40,7 +42,9 @@ export const env = {
   CORS_ORIGINS: parseOrigins(
     process.env.CORS_ORIGIN || 'http://localhost:5173',
   ),
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
+  OPENROUTER_API_KEY: isTestEnv ? '' : process.env.OPENROUTER_API_KEY || '',
+  OPENROUTER_MODEL: process.env.OPENROUTER_MODEL || 'openrouter/free',
+  GEMINI_API_KEY: isTestEnv ? '' : process.env.GEMINI_API_KEY || '',
   AUTO_MIGRATE: process.env.AUTO_MIGRATE !== 'false',
   AUTO_SEED: process.env.AUTO_SEED === 'true',
 };

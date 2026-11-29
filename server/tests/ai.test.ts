@@ -1,9 +1,14 @@
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { closeDb, createPgliteClient, setDbForTests } from '../src/db/client.js';
 import { runMigrations } from '../src/db/migrate.js';
 import { seedDatabase } from '../src/db/seed.js';
+import {
+  analyzeContentService,
+  isFreeOpenRouterModel,
+  resolveFreeOpenRouterModel,
+} from '../src/services/ai.service.js';
 
 describe('AI Vault Assistant API (/api/ai/analyze)', () => {
   let token: string;
@@ -20,6 +25,10 @@ describe('AI Vault Assistant API (/api/ai/analyze)', () => {
       password: 'PromptHub123!',
     });
     token = loginRes.body.token;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -107,5 +116,58 @@ describe('AI Vault Assistant API (/api/ai/analyze)', () => {
     expect(tagsRes.body.analysis.suggestedTags.length).toBeGreaterThanOrEqual(2);
     expect(tagsRes.body.analysis.suggestedTags.length).toBeLessThanOrEqual(8);
     expect(tagsRes.body.analysis.suggestedTags).toContain('typescript');
+  });
+
+  it('enforces OpenRouter free-only model selection and parses OpenRouter JSON responses', async () => {
+    expect(isFreeOpenRouterModel('openrouter/free')).toBe(true);
+    expect(isFreeOpenRouterModel('meta-llama/llama-3.3-70b-instruct:free')).toBe(true);
+    expect(isFreeOpenRouterModel('openai/gpt-4o')).toBe(false);
+    expect(isFreeOpenRouterModel('anthropic/claude-3.5-sonnet')).toBe(false);
+
+    expect(resolveFreeOpenRouterModel('openai/gpt-4o')).toBe('openrouter/free');
+    expect(resolveFreeOpenRouterModel('google/gemma-3-27b-it:free')).toBe(
+      'google/gemma-3-27b-it:free',
+    );
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: 'meta-llama/llama-3.3-70b-instruct:free',
+          choices: [
+            {
+              message: {
+                content:
+                  '```json\n{"summary":"Validates Express request bodies using Zod.","suggestions":["Keep error envelope standardized"],"suggestedTags":["express","zod","typescript"]}\n```',
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const result = await analyzeContentService(
+      {
+        mode: 'explain',
+        entryType: 'SNIPPET',
+        language: 'typescript',
+        title: 'Zod Body Validator',
+        content: 'export const validate = (schema) => (req, res, next) => next();',
+      },
+      {
+        openRouterApiKey: 'test-openrouter-key',
+        openRouterModel: 'openai/gpt-4o',
+      },
+    );
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [calledUrl, init] = fetchSpy.mock.calls[0];
+    expect(String(calledUrl)).toBe('https://openrouter.ai/api/v1/chat/completions');
+    const sentBody = JSON.parse(String(init?.body ?? '{}')) as { model: string };
+    expect(sentBody.model).toBe('openrouter/free');
+
+    expect(result.source).toBe('openrouter');
+    expect(result.summary).toContain('Zod');
+    expect(result.suggestedTags).toContain('zod');
   });
 });
