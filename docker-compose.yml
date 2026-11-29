@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-prompthub}
+      POSTGRES_USER: ${POSTGRES_USER:-prompthub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prompthub_local_pass}
+    volumes:
+      - prompthub_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-prompthub} -d ${POSTGRES_DB:-prompthub}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      USE_PGLITE: "false"
+      AUTO_MIGRATE: "true"
+      AUTO_SEED: "true"
+      DATABASE_URL: postgres://${POSTGRES_USER:-prompthub}:${POSTGRES_PASSWORD:-prompthub_local_pass}@db:5432/${POSTGRES_DB:-prompthub}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-min-32-chars-secret-key}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5173}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "${API_PORT:-4000}:4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_BASE_PATH: /
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  prompthub_pgdata:

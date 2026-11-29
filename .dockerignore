@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+**/dist
+**/data
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+Requirement.md
+tasks
+.serena
+.codebase-memory
+.taste-skill
+shots
+*.log
