@@ -21,9 +21,15 @@ export const analyzeAiSchema = z.object({
 
 export const geminiOutputSchema = z.object({
   summary: z.string().trim().min(1),
-  suggestions: z.array(z.string().trim().min(1)).max(6).default([]),
-  suggestedTags: z.array(z.string().trim().min(1)).max(8).default([]),
-  improvedContent: z.string().optional(),
+  suggestions: z
+    .array(z.string().trim())
+    .default([])
+    .transform((arr) => arr.filter(Boolean).slice(0, 6)),
+  suggestedTags: z
+    .array(z.string().trim())
+    .default([])
+    .transform((arr) => arr.filter(Boolean).slice(0, 8)),
+  improvedContent: z.string().nullable().optional(),
 });
 
 export type AnalyzeAiInput = z.infer<typeof analyzeAiSchema>;

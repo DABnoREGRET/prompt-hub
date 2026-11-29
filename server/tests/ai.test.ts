@@ -169,5 +169,39 @@ describe('AI Vault Assistant API (/api/ai/analyze)', () => {
     expect(result.source).toBe('openrouter');
     expect(result.summary).toContain('Zod');
     expect(result.suggestedTags).toContain('zod');
+
+    // Tolerates null improvedContent and >6 suggestions from free models
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: 'particle-ai/particle-1:free',
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  summary: 'Concise security prompt.',
+                  suggestions: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+                  suggestedTags: ['security', 'owasp'],
+                  improvedContent: null,
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    const resilient = await analyzeContentService(
+      {
+        mode: 'explain',
+        entryType: 'PROMPT',
+        language: 'markdown',
+        title: 'Null Field Check',
+        content: 'Review code changes for OWASP issues.',
+      },
+      { openRouterApiKey: 'test-openrouter-key' },
+    );
+    expect(resilient.source).toBe('openrouter');
+    expect(resilient.suggestions).toHaveLength(6);
   });
 });

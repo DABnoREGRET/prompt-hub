@@ -275,12 +275,12 @@ async function analyzeWithOpenRouterFree(
     ALLOWED_AI_HOSTS,
   );
 
-  const candidates = Array.from(
-    new Set([
-      resolveFreeOpenRouterModel(preferredModel),
-      ...FREE_OPENROUTER_FALLBACKS,
-    ]),
-  ).filter(isFreeOpenRouterModel);
+  const primary = resolveFreeOpenRouterModel(preferredModel);
+  const candidates = [
+    primary,
+    'openrouter/free',
+    ...FREE_OPENROUTER_FALLBACKS.filter((m) => m !== 'openrouter/free' && m !== primary),
+  ].filter(isFreeOpenRouterModel);
 
   const promptText = buildAnalysisPrompt(input);
 
@@ -298,7 +298,7 @@ async function analyzeWithOpenRouterFree(
         body: JSON.stringify({
           model,
           temperature: 0.2,
-          max_tokens: 700,
+          max_tokens: 1200,
           messages: [
             {
               role: 'system',
