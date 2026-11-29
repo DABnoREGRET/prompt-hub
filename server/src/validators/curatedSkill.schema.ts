@@ -1,12 +1,12 @@
 import { z } from 'zod';
+import { isSafePublicHttpUrl } from '../utils/urlSecurity.js';
 
 const httpUrlSchema = z
   .string()
   .trim()
-  .url('Must be a valid HTTP/HTTPS URL')
   .max(500, 'URL cannot exceed 500 characters')
-  .refine((val) => /^https?:\/\//i.test(val), {
-    message: 'URL must start with http:// or https://',
+  .refine((val) => isSafePublicHttpUrl(val), {
+    message: 'Must be a valid public HTTP/HTTPS URL (private/loopback hosts forbidden)',
   });
 
 export const createCuratedSkillSchema = z.object({
@@ -36,8 +36,8 @@ export const createCuratedSkillSchema = z.object({
     .string()
     .trim()
     .max(500)
-    .refine((val) => val === '' || /^https?:\/\//i.test(val), {
-      message: 'Docs URL must start with http:// or https://',
+    .refine((val) => val === '' || isSafePublicHttpUrl(val), {
+      message: 'Docs URL must be a valid public HTTP/HTTPS URL',
     })
     .optional()
     .default(''),
@@ -62,8 +62,8 @@ export const updateCuratedSkillSchema = z
       .string()
       .trim()
       .max(500)
-      .refine((val) => val === '' || /^https?:\/\//i.test(val), {
-        message: 'Docs URL must start with http:// or https://',
+      .refine((val) => val === '' || isSafePublicHttpUrl(val), {
+        message: 'Docs URL must be a valid public HTTP/HTTPS URL',
       })
       .optional(),
     installCommand: z.string().trim().max(255).optional(),

@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { findPublicUserById, PublicUser } from '../models/user.model.js';
 import { AppError } from '../utils/AppError.js';
 import { UserRole, verifyAccessToken } from '../utils/jwt.js';
+import { logSecurityEvent } from '../utils/securityLogger.js';
 
 declare global {
   namespace Express {
@@ -32,6 +33,10 @@ async function resolveAuthenticatedUser(token: string): Promise<PublicUser> {
     throw AppError.unauthorized('User account no longer exists');
   }
   if (!user.isActive) {
+    logSecurityEvent('AUTH_DEACTIVATED_BLOCKED', {
+      userId: user.id,
+      username: user.username,
+    });
     throw new AppError(403, 'ACCOUNT_DEACTIVATED', 'Account has been deactivated');
   }
   return user;
@@ -82,6 +87,13 @@ export function requireRole(...allowedRoles: UserRole[]) {
       return;
     }
     if (!allowedRoles.includes(req.user.role)) {
+      logSecurityEvent('RBAC_ACCESS_DENIED', {
+        userId: req.user.id,
+        role: req.user.role,
+        requiredRoles: allowedRoles,
+        method: req.method,
+        path: req.originalUrl,
+      });
       next(AppError.forbidden('Insufficient permissions for this resource'));
       return;
     }
