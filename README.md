@@ -1,25 +1,49 @@
 # Prompt Hub — Code Snippets, AI Prompts & `SKILL.md` Vault
 
-A collaborative developer vault to store, categorize, search, test, and share reusable code snippets (`SNIPPET`), parameterized `{{variable}}` AI prompts (`PROMPT`), copy-paste `SKILL.md` agent workflows (`SKILL`), and curated plugins for AI coding harnesses.
+A collaborative developer vault to store, categorize, search, preview, test, and share reusable code snippets (`SNIPPET`), parameterized `{{variable}}` AI prompts (`PROMPT`), copy-paste `SKILL.md` agent workflows (`SKILL`), and curated plugins for AI coding harnesses.
+
+## Live Deployment
+
+- **Frontend (GitHub Pages):** https://dabnoregret.github.io/prompt-hub/
+- **Backend API (Render Web Service):** https://prompthub-api-dev.onrender.com/api/health
+- **Curated Skills API:** https://prompthub-api-dev.onrender.com/api/curated-skills
 
 ## Features
 
-- **Dark & Light Studio Themes**: Built with dual evening dark (`#0f1f10` + `#c6f19d` accent) and crisp light studio grades powered by `Funnel Display`, `Funnel Sans`, and `DM Mono` with persisted preference.
-- **Role-Based Access Control**: Supports `GUEST` (public explore, prompt playground, and curated skills directory), `USER` (create/edit/delete own entries, `SKILL.md` workflows, private vault, bookmarks, AI assistant), and `ADMIN` (curated AI harness skills registry management, category CRUD, moderation).
-- **`SKILL.md` Vault & One-Click Copy/Download**: Author YAML-frontmatter `SKILL.md` files using a built-in template inserter and copy or download `SKILL.md` directly into Claude Code, Codex, Cursor, or OpenHands workspaces.
-- **Curated AI Harness Skills Directory (`/skills`)**: Public catalog maintained by Admins via `/admin` featuring popular MCP plugins and agent skill repositories, CLI install commands, documentation links, and `SKILL.md` starters.
+- **Dark & Light Studio Themes**: Dual evening dark (`#0f1f10` + `#c6f19d` accent) and crisp light studio grades powered by `Funnel Display`, `Funnel Sans`, and `DM Mono` with persisted preference.
+- **Structured Prompt & `SKILL.md` Previewer**: Automatic YAML frontmatter manifest rendering, highlighted `{{variable}}` chips, line/token telemetry, `Formatted Preview` vs line-numbered `Raw Source` modes, and instant **Quick Preview** modal on Explore cards.
+- **Curated AI Harness Skills Directory (`/skills` & `/skills/:slug`)**: Public catalog and dedicated skill detail pages maintained by Admins via `/admin`, featuring popular MCP plugins and agent skill repositories, CLI install commands, documentation links, and `SKILL.md` starters.
 - **Interactive Prompt Playground & AI Vault Assistant**: Live `{{variable}}` substitution preview plus `/api/ai/analyze` (`explain`, `improve`, `suggest-tags`) with Google Gemini integration and deterministic heuristic fallback.
+- **Role-Based Access Control & Admin Console (`/admin`)**: Supports `GUEST`, `USER` (vault CRUD, private entries, `/bookmarks`, AI assistant), and `ADMIN` (Platform Telemetry, Curated Harness Skills CRUD, Taxonomy Topics, Workspace Account activation/deactivation).
+- **Security Hardening**: `helmet` HTTP security headers, `express-rate-limit` on authentication endpoints, Zod boundary validation, and parameterized PostgreSQL queries.
 
 ## Tech Stack
 
 | Layer | Technology | Hosting |
 |---|---|---|
-| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS, React Router (`HashRouter`), Zod | GitHub Pages |
-| **Backend** | Node.js 22, Express, TypeScript, Zod, `bcryptjs`, `jsonwebtoken` | Render Web Service |
-| **Database** | PostgreSQL 16 (`pg` in prod; `@electric-sql/pglite` zero-config fallback locally) | Render PostgreSQL |
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS, React Router (`HashRouter`), Zod | GitHub Pages / Nginx Docker |
+| **Backend** | Node.js 22, Express, TypeScript, Zod, `bcryptjs`, `jsonwebtoken`, `helmet` | Render Web Service / Node Docker |
+| **Database** | PostgreSQL 16 (`pg` in prod/Docker; `@electric-sql/pglite` locally) | Render PostgreSQL / Postgres Docker |
 | **Testing & CI** | Vitest, Supertest, React Testing Library, GitHub Actions | GitHub Actions |
 
-## Quick Start (Local Development)
+## Quick Start (Docker Compose — Full Stack)
+
+Run PostgreSQL 16, Express API (auto-migrated & auto-seeded), and Nginx-served React SPA in one command:
+
+```bash
+docker compose up --build
+```
+
+- **Web App (Nginx + `/api` proxy):** `http://localhost:8080`
+- **API Direct:** `http://localhost:4000/api/health`
+
+To stop and remove containers:
+
+```bash
+docker compose down
+```
+
+## Quick Start (Local Development without Docker)
 
 ### 1. Prerequisites
 - **Node.js** `>= 20` (tested on `v22+`) and **npm** `>= 10`
@@ -70,9 +94,12 @@ npm run dev
 | `npm run lint` | Lint client and server codebases |
 | `npm run typecheck` | Run TypeScript type checking across workspaces |
 | `npm run build` | Build production bundles for client and server |
+| `docker compose up --build` | Launch containerized Postgres 16 + API + Nginx frontend stack |
 
-## Documentation
+## Documentation & Release Artifacts
 
+- [Changelog (`v1.0.0`)](./CHANGELOG.md)
+- [Presentation Deck (`docs/PromptHub-Presentation.pptx`)](./docs/PromptHub-Presentation.pptx) & [Speaker Notes](./docs/PRESENTATION_NOTES.md)
 - [Capability Map](./CAPABILITY_MAP.md)
 - [V1 Technical Specification](./SPEC.md)
 - [Functional Specification](./FUNCTIONAL_SPECIFICATION.md)
@@ -84,6 +111,6 @@ npm run dev
 
 | Member | GitHub | Role & Owned Modules |
 |---|---|---|
-| **Dabber** | `@DABnoREGRET` | Project Manager & Tech Lead — DB foundation, Entries CRUD & search API, Detail/Prompt Playground & Editor, AI Assistant, CI/CD & Cloud Deployment |
-| **Son Pham** | `@SonPham15` | Backend Engineer — Authentication (`bcryptjs` + JWT), RBAC middleware, Categories/Tags & Curated Skills API, Admin moderation API & security hardening |
-| **Nguyễn Phan Anh** | `@phanh1475` | Frontend Engineer — React/Tailwind app shell, Dark Mode studio UI overhaul, `SKILL.md` UX, Curated Skills Directory & Admin Curator UI |
+| **Dabber** | `@DABnoREGRET` | Project Manager & Tech Lead — DB foundation, Entries CRUD & search API, Detail/Prompt Playground & Editor, AI Assistant, Docker/CI/CD & Cloud Deployment |
+| **Son Pham** | `@SonPham15` | Backend Engineer — Authentication (`bcryptjs` + JWT), RBAC middleware, Categories/Tags & Curated Skills API, Admin moderation API & security hardening (`helmet`, rate limiter) |
+| **Nguyễn Phan Anh** | `@phanh1475` | Frontend Engineer — React/Tailwind app shell, Dark Mode studio UI overhaul, Structured Prompt/`SKILL.md` Previewer, Curated Skills Directory & Detail pages, Bookmarks & Admin Console UI |
