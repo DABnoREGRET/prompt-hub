@@ -12,7 +12,8 @@ export interface AiAnalyzeRequest {
 
 export interface AiAnalysisResult {
   mode: AiAnalyzeMode;
-  source: 'gemini' | 'heuristic';
+  source: 'openrouter' | 'gemini' | 'heuristic';
+  model?: string;
   summary: string;
   suggestions: string[];
   suggestedTags: string[];
