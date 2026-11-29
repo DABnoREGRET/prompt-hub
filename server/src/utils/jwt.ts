@@ -18,7 +18,7 @@ export interface TokenSubject {
   role: UserRole;
 }
 
-/** Signs a short-lived Bearer JWT containing sanitized user identity claims. */
+/** Signs a short-lived Bearer JWT pinned to HS256 containing sanitized user identity claims. */
 export function signAccessToken(user: TokenSubject): string {
   const payload: Omit<AccessTokenClaims, 'sub'> = {
     username: user.username,
@@ -27,15 +27,18 @@ export function signAccessToken(user: TokenSubject): string {
   };
 
   return jwt.sign(payload, env.JWT_SECRET, {
+    algorithm: 'HS256',
     subject: String(user.id),
     expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'],
   });
 }
 
-/** Verifies a Bearer JWT and returns parsed claims, throwing 401 on invalid tokens. */
+/** Verifies a Bearer JWT pinned to HS256 and returns parsed claims, throwing 401 on invalid tokens. */
 export function verifyAccessToken(token: string): AccessTokenClaims {
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET);
+    const decoded = jwt.verify(token, env.JWT_SECRET, {
+      algorithms: ['HS256'],
+    });
     if (
       typeof decoded !== 'object' ||
       decoded === null ||

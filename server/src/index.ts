@@ -1,10 +1,12 @@
 import { createApp } from './app.js';
-import { env } from './config/env.js';
+import { assertProductionSecrets, env } from './config/env.js';
 import { closeDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { seedDatabase } from './db/seed.js';
 
 async function bootstrap() {
+  assertProductionSecrets(env);
+
   if (env.AUTO_MIGRATE) {
     await runMigrations();
   }
