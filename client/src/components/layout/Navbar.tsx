@@ -1,4 +1,4 @@
-import { LogOut, Menu, Moon, Plus, Shield, Sun, X } from 'lucide-react';
+import { LogOut, Menu, Moon, Plus, Shield, Sun, UserCog, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -131,9 +131,15 @@ export function Navbar() {
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 New Entry
               </Link>
-              <span className="rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--p-ink)]">
-                {user.username}
-              </span>
+              <Link
+                to="/account"
+                title="Account & Settings"
+                aria-label={`Account settings for ${user.username}`}
+                className="btn-tactile inline-flex h-10 items-center gap-1.5 rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] px-3 font-mono text-xs text-[var(--p-ink)] hover:border-[var(--p-accent)]"
+              >
+                <UserCog className="h-3.5 w-3.5 text-[var(--p-accent)]" aria-hidden="true" />
+                <span>{user.username}</span>
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -236,6 +242,13 @@ export function Navbar() {
                   onClick={() => setMenuOpen(false)}
                 >
                   New Entry
+                </NavLink>
+                <NavLink
+                  to="/account"
+                  className={navLinkClass}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Account Settings
                 </NavLink>
                 {isAdmin ? (
                   <NavLink

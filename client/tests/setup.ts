@@ -27,9 +27,16 @@ function createMemoryStorage(): Storage {
 }
 
 const memoryStorage = createMemoryStorage();
+const memorySessionStorage = createMemoryStorage();
 
 Object.defineProperty(globalThis, 'localStorage', {
   value: memoryStorage,
+  configurable: true,
+  writable: true,
+});
+
+Object.defineProperty(globalThis, 'sessionStorage', {
+  value: memorySessionStorage,
   configurable: true,
   writable: true,
 });
@@ -40,10 +47,16 @@ if (typeof window !== 'undefined') {
     configurable: true,
     writable: true,
   });
+  Object.defineProperty(window, 'sessionStorage', {
+    value: memorySessionStorage,
+    configurable: true,
+    writable: true,
+  });
 }
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   vi.restoreAllMocks();
 });

@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
+import { AccountPage } from './pages/AccountPage';
 import { AdminCuratedSkillsPage } from './pages/AdminCuratedSkillsPage';
 import { BookmarksPage } from './pages/BookmarksPage';
 import { CuratedSkillDetailPage } from './pages/CuratedSkillDetailPage';
@@ -40,6 +41,14 @@ export function AppRoutes() {
             element={
               <ProtectedRoute>
                 <BookmarksPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <AccountPage />
               </ProtectedRoute>
             }
           />
