@@ -133,7 +133,7 @@ export function PromptPlayground({ content }: { content: string }) {
                     }))
                   }
                   placeholder={`Enter ${variable}...`}
-                  className="h-9 w-full rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+                  className="h-9 w-full rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
                 />
               </div>
             );
@@ -145,7 +145,7 @@ export function PromptPlayground({ content }: { content: string }) {
         <p className="mb-1.5 font-mono text-xs font-medium uppercase tracking-wide text-[var(--p-muted)]">
           Compiled Output
         </p>
-        <pre className="max-h-72 overflow-x-auto whitespace-pre-wrap rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
+        <pre tabIndex={0} aria-label="Compiled prompt output" className="max-h-72 overflow-auto whitespace-pre-wrap rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
           <code>{compiledPrompt}</code>
         </pre>
       </div>

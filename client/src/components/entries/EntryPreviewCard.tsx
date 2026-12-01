@@ -16,6 +16,7 @@ import { addBookmarkApi, removeBookmarkApi } from '../../api/entries.api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import type { EntrySummary } from '../../types/entry';
+import { ModalDialog } from '../ui/ModalDialog';
 import {
   EntryContentPreview,
   extractTemplateVariables,
@@ -158,7 +159,7 @@ export function EntryPreviewCard({
                 type="button"
                 onClick={() => setPreviewOpen(true)}
                 aria-label={`Quick preview ${entry.title}`}
-                className="btn-tactile inline-flex items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2 py-1 text-xs font-medium text-[var(--p-muted)] hover:border-[var(--p-accent)] hover:text-[var(--p-ink)]"
+                className="btn-tactile inline-flex min-h-7 items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-1 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)]"
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 Preview
@@ -167,7 +168,7 @@ export function EntryPreviewCard({
                 type="button"
                 onClick={handleCopy}
                 aria-label={`Copy ${entry.title}`}
-                className="btn-tactile inline-flex items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-1 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)]"
+                className="btn-tactile inline-flex min-h-7 items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-1 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)]"
               >
                 {copied ? (
                   <>
@@ -187,7 +188,7 @@ export function EntryPreviewCard({
           <h3 className="mt-3.5 font-display text-lg font-medium leading-snug text-[var(--p-ink)]">
             <Link
               to={`/entries/${entry.id}`}
-              className="hover:text-[var(--p-accent)] hover:underline focus:outline-none focus:underline"
+              className="hover:text-[var(--p-accent)] hover:underline focus:underline"
             >
               {entry.title}
             </Link>
@@ -212,7 +213,7 @@ export function EntryPreviewCard({
                     key={tag}
                     type="button"
                     onClick={() => onTagClick(tag)}
-                    className="rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2 py-0.5 font-mono text-xs text-[var(--p-muted)] hover:border-[var(--p-accent)] hover:text-[var(--p-ink)]"
+                    className="inline-flex min-h-7 items-center rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-0.5 font-mono text-xs text-[var(--p-muted)] hover:border-[var(--p-accent)] hover:text-[var(--p-ink)]"
                   >
                     #{tag}
                   </button>
@@ -250,7 +251,7 @@ export function EntryPreviewCard({
                       ? `Remove bookmark for ${entry.title}`
                       : `Bookmark ${entry.title}`
                   }
-                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs font-medium transition-colors ${
+                  className={`inline-flex min-h-7 items-center gap-1 rounded px-2 py-0.5 font-mono text-xs font-medium transition-colors ${
                     bookmarked
                       ? 'border border-[var(--p-accent)] bg-[var(--p-accent)] text-[var(--p-accent-ink)]'
                       : 'border border-[var(--p-hairline)] bg-[var(--p-bg)] text-[var(--p-ink)] hover:border-[var(--p-accent)]'
@@ -273,65 +274,61 @@ export function EntryPreviewCard({
         </div>
       </article>
 
-      {previewOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`quick-preview-title-${entry.id}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
-        >
-          <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] p-5 shadow-2xl">
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                <h2
-                  id={`quick-preview-title-${entry.id}`}
-                  className="font-display text-xl font-medium text-[var(--p-ink)]"
-                >
-                  {entry.title}
-                </h2>
-                {entry.description ? (
-                  <p className="mt-1 text-sm text-[var(--p-muted)]">{entry.description}</p>
-                ) : null}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(false)}
-                aria-label="Close preview"
-                className="rounded border border-[var(--p-hairline)] bg-[var(--p-surface)] p-1.5 text-[var(--p-muted)] hover:border-[var(--p-accent)] hover:text-[var(--p-ink)]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <EntryContentPreview
-              entryType={entry.entryType}
-              language={entry.language}
-              content={entry.content}
-            />
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="btn-tactile inline-flex items-center gap-1.5 rounded-md bg-[var(--p-accent)] px-3.5 py-2 text-xs font-medium text-[var(--p-accent-ink)]"
-              >
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                {entry.entryType === 'SKILL' ? 'Copy SKILL.md' : 'Copy Content'}
-              </button>
-
-              <Link
-                to={`/entries/${entry.id}`}
-                onClick={() => setPreviewOpen(false)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--p-ink)] hover:text-[var(--p-accent)] hover:underline"
-              >
-                Open Full Detail Page
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
+      <ModalDialog
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        titleId={`quick-preview-title-${entry.id}`}
+        maxWidthClass="max-w-3xl"
+      >
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <h2
+              id={`quick-preview-title-${entry.id}`}
+              className="font-display text-xl font-medium text-[var(--p-ink)]"
+            >
+              {entry.title}
+            </h2>
+            {entry.description ? (
+              <p className="mt-1 text-sm text-[var(--p-muted)]">{entry.description}</p>
+            ) : null}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(false)}
+            aria-label="Close preview"
+            className="inline-flex min-h-8 min-w-8 items-center justify-center rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] p-1.5 text-[var(--p-ink)] hover:border-[var(--p-accent)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-      ) : null}
+
+        <EntryContentPreview
+          entryType={entry.entryType}
+          language={entry.language}
+          content={entry.content}
+        />
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="btn-tactile inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[var(--p-accent)] px-3.5 py-2 text-xs font-medium text-[var(--p-accent-ink)]"
+          >
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            {entry.entryType === 'SKILL' ? 'Copy SKILL.md' : 'Copy Content'}
+          </button>
+
+          <Link
+            to={`/entries/${entry.id}`}
+            onClick={() => setPreviewOpen(false)}
+            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--p-ink)] hover:text-[var(--p-accent)] hover:underline"
+          >
+            Open Full Detail Page
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      </ModalDialog>
     </>
   );
 }
