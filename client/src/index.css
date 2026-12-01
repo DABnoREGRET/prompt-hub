@@ -133,6 +133,26 @@ html.dark {
   animation: heroArrive 650ms var(--ease-enter) both;
 }
 
+@keyframes aiProgressSweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.ai-progress-indeterminate {
+  background-size: 200% 100%;
+  background-image: linear-gradient(
+    90deg,
+    var(--p-accent) 0%,
+    color-mix(in srgb, var(--p-accent) 60%, transparent) 50%,
+    var(--p-accent) 100%
+  );
+  animation: aiProgressSweep 1.35s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -144,7 +164,8 @@ html.dark {
 
   .card-interactive,
   .btn-tactile,
-  .hero-enter {
+  .hero-enter,
+  .ai-progress-indeterminate {
     animation: none;
     transition: background-color 150ms linear, color 150ms linear, border-color 150ms linear;
   }
