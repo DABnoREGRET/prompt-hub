@@ -317,7 +317,7 @@ export function EntryFormPage() {
       {submitError ? (
         <div
           role="alert"
-          className="rounded-md border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-500 dark:text-rose-300"
+          className="rounded-md border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300 dark:text-rose-300"
         >
           {submitError}
         </div>
@@ -341,10 +341,10 @@ export function EntryFormPage() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="e.g., Zod Env Parser or TDD Guard SKILL.md"
-            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
           />
           {fieldErrors.title ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.title}</p>
+            <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">{fieldErrors.title}</p>
           ) : null}
         </div>
 
@@ -362,7 +362,7 @@ export function EntryFormPage() {
               onChange={(event) =>
                 handleEntryTypeChange(event.target.value as EntryType)
               }
-              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
             >
               <option value="SNIPPET">Code Snippet</option>
               <option value="PROMPT">AI Prompt</option>
@@ -381,7 +381,7 @@ export function EntryFormPage() {
               id="entry-language"
               value={language}
               onChange={(event) => setLanguage(event.target.value)}
-              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
             >
               {languageOptions.map((lang) => (
                 <option key={lang} value={lang}>
@@ -390,7 +390,7 @@ export function EntryFormPage() {
               ))}
             </select>
             {fieldErrors.language ? (
-              <p className="mt-1 text-xs text-rose-500">{fieldErrors.language}</p>
+              <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">{fieldErrors.language}</p>
             ) : null}
           </div>
 
@@ -407,7 +407,7 @@ export function EntryFormPage() {
               onChange={(event) =>
                 setCategoryId(event.target.value ? Number(event.target.value) : null)
               }
-              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
             >
               <option value="">Uncategorized</option>
               {categories.map((cat) => (
@@ -431,7 +431,7 @@ export function EntryFormPage() {
               onChange={(event) =>
                 setVisibility(event.target.value as EntryVisibility)
               }
-              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
             >
               <option value="PUBLIC">Public (Explore)</option>
               <option value="PRIVATE">Private (Only Me)</option>
@@ -452,10 +452,10 @@ export function EntryFormPage() {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="Brief summary of when to use this snippet, prompt, or SKILL.md..."
-            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
           />
           {fieldErrors.description ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.description}</p>
+            <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">{fieldErrors.description}</p>
           ) : null}
         </div>
 
@@ -479,7 +479,7 @@ export function EntryFormPage() {
                 </button>
               ) : null}
               {detectedVars.length > 0 ? (
-                <span className="font-mono text-xs font-medium text-emerald-500">
+                <span className="font-mono text-xs font-medium text-emerald-700 dark:text-emerald-300">
                   Detected variables: {detectedVars.map((v) => `{{${v}}}`).join(', ')}
                 </span>
               ) : null}
@@ -497,10 +497,10 @@ export function EntryFormPage() {
                   ? 'Write prompt template using {{variable}} placeholders...'
                   : 'Paste reusable code snippet...'
             }
-            className="w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--p-code-ink)] placeholder:text-white/40 focus:border-[var(--p-accent)] focus:outline-none"
+            className="w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--p-code-ink)] placeholder:text-white/70 focus:border-[var(--p-accent)]"
           />
           {fieldErrors.content ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.content}</p>
+            <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">{fieldErrors.content}</p>
           ) : null}
         </div>
 
@@ -519,7 +519,7 @@ export function EntryFormPage() {
               onChange={(event) => setTagDraft(event.target.value)}
               onKeyDown={handleTagKeyDown}
               placeholder="e.g., typescript, skill-md, code-review"
-              className="h-10 flex-1 rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+              className="h-10 flex-1 rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
             />
             <button
               type="button"
@@ -531,7 +531,7 @@ export function EntryFormPage() {
             </button>
           </div>
           {fieldErrors.tags ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.tags}</p>
+            <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">{fieldErrors.tags}</p>
           ) : null}
 
           {tags.length > 0 ? (
@@ -546,7 +546,7 @@ export function EntryFormPage() {
                     type="button"
                     onClick={() => handleRemoveTag(tag)}
                     aria-label={`Remove tag ${tag}`}
-                    className="rounded p-0.5 text-[var(--p-muted)] hover:bg-[var(--p-elevated)] hover:text-[var(--p-ink)]"
+                    className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-[var(--p-muted)] hover:bg-[var(--p-elevated)] hover:text-[var(--p-ink)]"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>

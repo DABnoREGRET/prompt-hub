@@ -12,7 +12,7 @@ export function LoadingSkeleton({ count = 3 }: { count?: number }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="h-44 animate-pulse rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] p-5"
+          className="h-44 rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] p-5 motion-safe:animate-pulse"
         >
           <div className="h-4 w-2/3 rounded bg-[var(--p-elevated)]" />
           <div className="mt-3 h-3 w-full rounded bg-[var(--p-elevated)] opacity-75" />
@@ -58,7 +58,7 @@ export function ErrorState({
       className="flex flex-col items-start justify-between gap-4 rounded-md border border-rose-500/40 bg-rose-500/10 p-4 text-[var(--p-ink)] sm:flex-row sm:items-center"
     >
       <div className="flex items-start gap-3">
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700 dark:text-rose-300" aria-hidden="true" />
         <div>
           <p className="text-sm font-medium">Something went wrong</p>
           <p className="text-sm text-[var(--p-muted)]">{message}</p>
@@ -68,7 +68,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="btn-tactile inline-flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-[var(--p-bg)] px-3 py-1.5 text-sm font-medium text-[var(--p-ink)] hover:border-rose-400"
+          className="btn-tactile inline-flex min-h-9 items-center gap-1.5 rounded-md border border-rose-500/40 bg-[var(--p-bg)] px-3 py-1.5 text-sm font-medium text-[var(--p-ink)] hover:border-rose-400"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Retry

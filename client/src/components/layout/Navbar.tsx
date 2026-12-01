@@ -1,5 +1,5 @@
 import { LogOut, Menu, Moon, Plus, Shield, Sun, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -11,6 +11,17 @@ export function Navbar() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [menuOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -168,16 +179,25 @@ export function Navbar() {
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
             aria-label="Toggle navigation menu"
             className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] text-[var(--p-ink)]"
           >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {menuOpen ? (
+              <X className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
 
       {menuOpen ? (
-        <div className="border-t border-[var(--p-hairline)] bg-[var(--p-surface)] px-4 py-4 md:hidden">
+        <nav
+          id="mobile-navigation"
+          aria-label="Mobile navigation"
+          className="border-t border-[var(--p-hairline)] bg-[var(--p-surface)] px-4 py-4 md:hidden"
+        >
           <div className="flex flex-col gap-2">
             <NavLink
               to="/"
@@ -258,7 +278,7 @@ export function Navbar() {
               </div>
             )}
           </div>
-        </div>
+        </nav>
       ) : null}
     </header>
   );
