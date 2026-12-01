@@ -389,7 +389,7 @@ export function EntryContentPreview({
           ) : null}
 
           {entryType === 'SNIPPET' ? (
-            <div tabIndex={0} aria-label="Formatted code content" className="overflow-x-auto rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)] sm:text-sm">
+            <div role="region" tabIndex={0} aria-label="Formatted code content" className="overflow-x-auto rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)] sm:text-sm">
               {lines.map((line, index) => (
                 <div key={index} className="flex gap-4">
                   <span className="w-7 shrink-0 select-none text-right text-white/75">
@@ -406,7 +406,7 @@ export function EntryContentPreview({
           )}
         </div>
       ) : (
-        <div tabIndex={0} aria-label="Raw source code" className="overflow-x-auto rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)] sm:text-sm">
+        <div role="region" tabIndex={0} aria-label="Raw source code" className="overflow-x-auto rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)] sm:text-sm">
           <pre className="whitespace-pre-wrap">
             <code>
               {lines.map((line, index) => (
