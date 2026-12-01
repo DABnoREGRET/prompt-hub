@@ -145,7 +145,7 @@ export function PromptPlayground({ content }: { content: string }) {
         <p className="mb-1.5 font-mono text-xs font-medium uppercase tracking-wide text-[var(--p-muted)]">
           Compiled Output
         </p>
-        <pre tabIndex={0} aria-label="Compiled prompt output" className="max-h-72 overflow-auto whitespace-pre-wrap rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
+        <pre role="region" tabIndex={0} aria-label="Compiled prompt output" className="max-h-72 overflow-auto whitespace-pre-wrap rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
           <code>{compiledPrompt}</code>
         </pre>
       </div>

@@ -312,7 +312,7 @@ export function CuratedSkillsPage() {
                     </div>
 
                     {isExpanded ? (
-                      <pre tabIndex={0} aria-label={`${skill.title} SKILL.md starter`} className="max-h-48 overflow-auto rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
+                      <pre role="region" tabIndex={0} aria-label={`${skill.title} SKILL.md starter`} className="max-h-48 overflow-auto rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
                         <code>{skill.skillMdContent}</code>
                       </pre>
                     ) : null}
