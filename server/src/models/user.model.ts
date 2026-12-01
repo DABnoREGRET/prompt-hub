@@ -92,6 +92,18 @@ export async function findUserRowByUsername(
   return res.rows[0] ?? null;
 }
 
+export async function findUserRowById(id: number): Promise<UserRow | null> {
+  const db = await getDb();
+  const res = await db.query<UserRow>(
+    `SELECT id, username, email, password_hash, role, is_active, created_at
+     FROM users
+     WHERE id = $1
+     LIMIT 1`,
+    [id],
+  );
+  return res.rows[0] ?? null;
+}
+
 export async function findPublicUserById(id: number): Promise<PublicUser | null> {
   const db = await getDb();
   const res = await db.query<PublicUserRow>(
@@ -102,6 +114,36 @@ export async function findPublicUserById(id: number): Promise<PublicUser | null>
     [id],
   );
   return res.rows[0] ? toPublicUser(res.rows[0]) : null;
+}
+
+export async function updateUserProfile(
+  id: number,
+  input: { username: string; email: string },
+): Promise<PublicUser | null> {
+  const db = await getDb();
+  const res = await db.query<PublicUserRow>(
+    `UPDATE users
+     SET username = $1, email = $2
+     WHERE id = $3
+     RETURNING id, username, email, role, is_active, created_at`,
+    [input.username, input.email, id],
+  );
+  return res.rows[0] ? toPublicUser(res.rows[0]) : null;
+}
+
+export async function updateUserPasswordHash(
+  id: number,
+  passwordHash: string,
+): Promise<boolean> {
+  const db = await getDb();
+  const res = await db.query<{ id: number }>(
+    `UPDATE users
+     SET password_hash = $1
+     WHERE id = $2
+     RETURNING id`,
+    [passwordHash, id],
+  );
+  return res.rows.length > 0;
 }
 
 export async function createUser(input: {
