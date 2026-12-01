@@ -424,6 +424,7 @@ export function ExploreShellPage() {
                 </div>
 
                 <pre
+                  role="region"
                   tabIndex={0}
                   aria-label={`${activeSpecimen.label} example code`}
                   className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]"
