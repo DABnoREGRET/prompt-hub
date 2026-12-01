@@ -13,6 +13,7 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<{
     email?: string;
     password?: string;
@@ -40,7 +41,10 @@ export function LoginPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const user = await login(parsed.data);
+      const user = await login({
+        ...parsed.data,
+        rememberMe,
+      });
       showToast(`Welcome back, ${user.username}`, 'success');
       navigate(redirectTo, { replace: true });
     } catch (err) {
@@ -127,6 +131,22 @@ export function LoginPage() {
               {fieldErrors.password}
             </p>
           ) : null}
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="login-remember"
+            className="inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--p-ink)]"
+          >
+            <input
+              id="login-remember"
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 rounded border border-[var(--p-hairline)] accent-[var(--p-accent)]"
+            />
+            <span>Keep me signed in (30 days)</span>
+          </label>
         </div>
 
         <button

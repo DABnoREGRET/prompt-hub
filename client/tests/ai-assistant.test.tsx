@@ -111,4 +111,257 @@ describe('AI Assistant Panel Integration', () => {
       );
     });
   });
+
+  it('opens the dockable AI side/bottom panel, switches Left/Right/Bottom dock positions, and closes via Escape', async () => {
+    localStorage.setItem('prompthub_token', 'dab-jwt');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/me')) {
+        return new Response(JSON.stringify({ user: DAB_USER }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/categories')) {
+        return new Response(JSON.stringify({ categories: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/new']}>
+        <ToastProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const user = userEvent.setup();
+    const launcher = await screen.findByRole('button', { name: /open ai assistant panel/i });
+    expect(launcher).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(launcher);
+
+    const drawer = await screen.findByRole('complementary', {
+      name: /ai vault assistant/i,
+    });
+    expect(drawer).toHaveAttribute('data-dock', 'right');
+
+    await user.click(screen.getByRole('button', { name: /dock left/i }));
+    expect(drawer).toHaveAttribute('data-dock', 'left');
+    expect(localStorage.getItem('prompthub_ai_dock')).toBe('left');
+
+    await user.click(screen.getByRole('button', { name: /dock bottom/i }));
+    expect(drawer).toHaveAttribute('data-dock', 'bottom');
+    expect(localStorage.getItem('prompthub_ai_dock')).toBe('bottom');
+
+    await user.click(screen.getByRole('button', { name: /dock right/i }));
+    expect(drawer).toHaveAttribute('data-dock', 'right');
+    expect(localStorage.getItem('prompthub_ai_dock')).toBe('right');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('complementary', { name: /ai vault assistant/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows multi-stage progress indicator during AI analysis and supports cancelling in-flight requests', async () => {
+    localStorage.setItem('prompthub_token', 'dab-jwt');
+
+    let observedSignal: AbortSignal | undefined;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ user: DAB_USER }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.endsWith('/categories')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ categories: [] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.endsWith('/ai/analyze')) {
+        observedSignal = init?.signal ?? undefined;
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('The operation was aborted', 'AbortError'));
+          });
+        });
+      }
+      return Promise.resolve(new Response(JSON.stringify({}), { status: 404 }));
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/new']}>
+        <ToastProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const user = userEvent.setup();
+    const contentField = await screen.findByLabelText(/^content/i);
+    fireEvent.change(contentField, {
+      target: { value: 'Summarize {{article}} for {{audience}} in bullet points.' },
+    });
+
+    await user.click(screen.getByRole('button', { name: /explain/i }));
+
+    const progressbar = await screen.findByRole('progressbar', {
+      name: /ai analysis progress/i,
+    });
+    expect(progressbar).toBeInTheDocument();
+    expect(screen.getByText(/preparing context/i)).toBeInTheDocument();
+    expect(screen.getByText(/querying ai model/i)).toBeInTheDocument();
+    expect(screen.getByText(/formatting insights/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
+
+    await waitFor(() => {
+      expect(observedSignal?.aborted).toBe(true);
+      expect(
+        screen.queryByRole('progressbar', { name: /ai analysis progress/i }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('supports Copy Prompt, Copy Revision, Copy Summary, Copy Tags, history switching, and Clear', async () => {
+    localStorage.setItem('prompthub_token', 'dab-jwt');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+
+      if (url.endsWith('/auth/me')) {
+        return new Response(JSON.stringify({ user: DAB_USER }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/categories')) {
+        return new Response(JSON.stringify({ categories: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/ai/analyze') && method === 'POST') {
+        const body = JSON.parse(String(init?.body ?? '{}'));
+        if (body.mode === 'explain') {
+          return new Response(
+            JSON.stringify({
+              analysis: {
+                mode: 'explain',
+                source: 'openrouter',
+                summary: 'Structured system prompt for summarizing technical specs.',
+                suggestions: ['Specify target output word limit.'],
+                suggestedTags: ['summarizer', 'prompt'],
+                detectedVariables: ['topic'],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            analysis: {
+              mode: 'improve',
+              source: 'openrouter',
+              summary: 'Added explicit constraints and formatting directives.',
+              suggestions: ['Include fallback instructions for missing input.'],
+              suggestedTags: ['prompt-engineering'],
+              improvedContent: 'System: Summarize {{topic}} concisely in 3 bullets.',
+              detectedVariables: ['topic'],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/new']}>
+        <ToastProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const user = userEvent.setup();
+    const writeTextMock = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+
+    const typeSelect = await screen.findByLabelText(/type/i);
+    await user.selectOptions(typeSelect, 'PROMPT');
+
+    const contentField = screen.getByLabelText(/^content/i);
+    fireEvent.change(contentField, {
+      target: { value: 'Summarize {{topic}} cleanly for engineering leads.' },
+    });
+
+    await user.click(screen.getByRole('button', { name: /open ai assistant panel/i }));
+
+    // Copy Prompt directly from AI Dock utility bar
+    await user.click(screen.getByRole('button', { name: /copy prompt/i }));
+    expect(writeTextMock).toHaveBeenCalledWith(
+      'Summarize {{topic}} cleanly for engineering leads.',
+    );
+
+    // Run Explain then Improve to populate history
+    await user.click(screen.getByRole('button', { name: /^explain$/i }));
+    expect(
+      await screen.findByText(/structured system prompt for summarizing technical specs/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^improve$/i }));
+    expect(
+      await screen.findByText(/added explicit constraints and formatting directives/i),
+    ).toBeInTheDocument();
+
+    // Copy Summary, Copy Tags, and Copy Revision
+    await user.click(screen.getByRole('button', { name: /copy summary/i }));
+    expect(writeTextMock).toHaveBeenLastCalledWith(
+      expect.stringContaining('Added explicit constraints and formatting directives.'),
+    );
+
+    await user.click(screen.getByRole('button', { name: /copy tags/i }));
+    expect(writeTextMock).toHaveBeenLastCalledWith('#prompt-engineering');
+
+    await user.click(screen.getByRole('button', { name: /copy revision/i }));
+    expect(writeTextMock).toHaveBeenLastCalledWith(
+      'System: Summarize {{topic}} concisely in 3 bullets.',
+    );
+
+    // Switch back to Explain history item
+    await user.click(screen.getByRole('button', { name: /history: explain/i }));
+    expect(
+      screen.getByText(/structured system prompt for summarizing technical specs/i),
+    ).toBeInTheDocument();
+
+    // Clear results & history
+    await user.click(screen.getByRole('button', { name: /clear/i }));
+    expect(
+      screen.queryByText(/structured system prompt for summarizing technical specs/i),
+    ).not.toBeInTheDocument();
+  });
 });

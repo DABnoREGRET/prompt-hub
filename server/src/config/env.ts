@@ -27,7 +27,8 @@ function parseOrigins(raw: string): string[] {
     .filter(Boolean);
 }
 
-const isTestEnv = process.env.NODE_ENV === 'test';
+const isTestEnv =
+  process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
 
 export const env = {
   PORT: Number(process.env.PORT) || 4000,
@@ -39,6 +40,8 @@ export const env = {
     'postgresql://postgres:postgres@localhost:5432/prompthub',
   JWT_SECRET: process.env.JWT_SECRET || DEV_DEFAULT_JWT_SECRET,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
+  JWT_REMEMBER_EXPIRES_IN: process.env.JWT_REMEMBER_EXPIRES_IN || '30d',
+  JWT_SESSION_EXPIRES_IN: process.env.JWT_SESSION_EXPIRES_IN || '12h',
   CORS_ORIGINS: parseOrigins(
     process.env.CORS_ORIGIN || 'http://localhost:5173',
   ),
