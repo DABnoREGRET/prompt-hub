@@ -8,6 +8,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: PublicUser;
+      authRemember?: boolean;
     }
   }
 }
@@ -21,7 +22,10 @@ function extractBearerToken(req: Request): string | null {
   return token.length > 0 ? token : null;
 }
 
-async function resolveAuthenticatedUser(token: string): Promise<PublicUser> {
+async function resolveAuthenticatedUser(token: string): Promise<{
+  user: PublicUser;
+  remember: boolean;
+}> {
   const claims = verifyAccessToken(token);
   const userId = Number(claims.sub);
   if (!Number.isInteger(userId) || userId <= 0) {
@@ -39,7 +43,7 @@ async function resolveAuthenticatedUser(token: string): Promise<PublicUser> {
     });
     throw new AppError(403, 'ACCOUNT_DEACTIVATED', 'Account has been deactivated');
   }
-  return user;
+  return { user, remember: claims.remember ?? true };
 }
 
 /** Requires a valid Bearer JWT and active user account. */
@@ -53,7 +57,9 @@ export async function authenticate(
     if (!token) {
       throw AppError.unauthorized('Missing Bearer authentication token');
     }
-    req.user = await resolveAuthenticatedUser(token);
+    const resolved = await resolveAuthenticatedUser(token);
+    req.user = resolved.user;
+    req.authRemember = resolved.remember;
     next();
   } catch (err) {
     next(err);
@@ -72,7 +78,9 @@ export async function optionalAuth(
       next();
       return;
     }
-    req.user = await resolveAuthenticatedUser(token);
+    const resolved = await resolveAuthenticatedUser(token);
+    req.user = resolved.user;
+    req.authRemember = resolved.remember;
     next();
   } catch (err) {
     next(err);

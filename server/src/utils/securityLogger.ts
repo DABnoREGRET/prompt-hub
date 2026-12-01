@@ -3,6 +3,8 @@ import { env } from '../config/env.js';
 export type SecurityEventType =
   | 'AUTH_LOGIN_FAILED'
   | 'AUTH_DEACTIVATED_BLOCKED'
+  | 'AUTH_PROFILE_UPDATED'
+  | 'AUTH_PASSWORD_CHANGED'
   | 'RBAC_ACCESS_DENIED'
   | 'ADMIN_USER_STATUS_CHANGED'
   | 'RATE_LIMIT_EXCEEDED';

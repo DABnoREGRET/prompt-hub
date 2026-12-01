@@ -9,6 +9,7 @@ export interface AccessTokenClaims {
   username: string;
   email: string;
   role: UserRole;
+  remember?: boolean;
 }
 
 export interface TokenSubject {
@@ -18,18 +19,29 @@ export interface TokenSubject {
   role: UserRole;
 }
 
-/** Signs a short-lived Bearer JWT pinned to HS256 containing sanitized user identity claims. */
-export function signAccessToken(user: TokenSubject): string {
+export interface SignTokenOptions {
+  expiresIn?: string | number;
+  remember?: boolean;
+}
+
+/** Signs a Bearer JWT pinned to HS256 containing sanitized user identity claims. */
+export function signAccessToken(
+  user: TokenSubject,
+  options: SignTokenOptions = {},
+): string {
+  const remember = options.remember ?? true;
   const payload: Omit<AccessTokenClaims, 'sub'> = {
     username: user.username,
     email: user.email,
     role: user.role,
+    remember,
   };
 
   return jwt.sign(payload, env.JWT_SECRET, {
     algorithm: 'HS256',
     subject: String(user.id),
-    expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'],
+    expiresIn: (options.expiresIn ??
+      env.JWT_EXPIRES_IN) as jwt.SignOptions['expiresIn'],
   });
 }
 
@@ -55,6 +67,7 @@ export function verifyAccessToken(token: string): AccessTokenClaims {
       username: string;
       email: string;
       role: UserRole;
+      remember?: boolean;
     };
 
     return {
@@ -62,6 +75,7 @@ export function verifyAccessToken(token: string): AccessTokenClaims {
       username: record.username,
       email: record.email,
       role: record.role,
+      remember: typeof record.remember === 'boolean' ? record.remember : true,
     };
   } catch (err) {
     if (err instanceof AppError) {
