@@ -133,11 +133,11 @@ export function CuratedSkillsPage() {
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search skills, plugins, or harnesses..."
-              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] py-2 pl-9 pr-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] py-2 pl-9 pr-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2" aria-label="Filter by harness">
+          <div role="group" className="flex flex-wrap items-center gap-2" aria-label="Filter by harness">
             <button
               type="button"
               aria-pressed={selectedHarness === ''}
@@ -256,7 +256,7 @@ export function CuratedSkillsPage() {
                           )
                         }
                         aria-label={`Copy install command for ${skill.title}`}
-                        className="shrink-0 rounded border border-white/15 px-2 py-1 font-mono text-xs text-white/85 hover:border-white/40 hover:text-white"
+                        className="shrink-0 rounded border border-white/15 px-2 py-1 font-mono text-xs text-white hover:border-white/50"
                       >
                         {copiedId === installKey ? (
                           <span className="inline-flex items-center gap-1 text-emerald-400">
@@ -312,7 +312,7 @@ export function CuratedSkillsPage() {
                     </div>
 
                     {isExpanded ? (
-                      <pre className="max-h-48 overflow-x-auto rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
+                      <pre tabIndex={0} aria-label={`${skill.title} SKILL.md starter`} className="max-h-48 overflow-auto rounded border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
                         <code>{skill.skillMdContent}</code>
                       </pre>
                     ) : null}

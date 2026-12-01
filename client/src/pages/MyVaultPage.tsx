@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ApiClientError } from '../api/client';
 import { deleteEntryApi, fetchMyEntries } from '../api/entries.api';
 import { EntryPreviewCard } from '../components/entries/EntryPreviewCard';
+import { ModalDialog } from '../components/ui/ModalDialog';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/ui/StatusState';
 import { useToast } from '../context/ToastContext';
 import type { EntrySummary } from '../types/entry';
@@ -184,7 +185,7 @@ export function MyVaultPage() {
                   <Link
                     to={`/entries/${entry.id}/edit`}
                     aria-label={`Edit ${entry.title}`}
-                    className="inline-flex items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2 py-0.5 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)]"
+                    className="inline-flex min-h-7 items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)]"
                   >
                     <Edit3 className="h-3 w-3" aria-hidden="true" />
                     Edit
@@ -193,7 +194,7 @@ export function MyVaultPage() {
                     type="button"
                     aria-label={`Delete ${entry.title}`}
                     onClick={() => setDeleteTarget(entry)}
-                    className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 text-xs font-medium text-rose-500 hover:bg-rose-500/20 dark:text-rose-300"
+                    className="inline-flex min-h-7 min-w-7 items-center justify-center gap-1 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -204,14 +205,14 @@ export function MyVaultPage() {
         </div>
       )}
 
-      {deleteTarget ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="vault-delete-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div className="w-full max-w-md rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] p-6 shadow-xl">
+      <ModalDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        titleId="vault-delete-dialog-title"
+        busy={deleting}
+      >
+        {deleteTarget ? (
+          <>
             <h2
               id="vault-delete-dialog-title"
               className="font-display text-lg font-medium text-[var(--p-ink)]"
@@ -230,7 +231,7 @@ export function MyVaultPage() {
                 type="button"
                 disabled={deleting}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3.5 py-2 text-sm font-medium text-[var(--p-ink)]"
+                className="min-h-9 rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3.5 py-2 text-sm font-medium text-[var(--p-ink)]"
               >
                 Cancel
               </button>
@@ -238,14 +239,14 @@ export function MyVaultPage() {
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDelete}
-                className="rounded-md bg-rose-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-60"
+                className="min-h-9 rounded-md bg-rose-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-rose-800 disabled:opacity-60"
               >
                 {deleting ? 'Deleting...' : 'Confirm Delete'}
               </button>
             </div>
-          </div>
-        </div>
-      ) : null}
+          </>
+        ) : null}
+      </ModalDialog>
     </div>
   );
 }

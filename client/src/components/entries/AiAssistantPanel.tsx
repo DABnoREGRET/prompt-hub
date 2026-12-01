@@ -83,7 +83,7 @@ export function AiAssistantPanel({
             className="btn-tactile inline-flex items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)] disabled:opacity-60"
           >
             {loadingMode === 'explain' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden="true" />
             ) : (
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             )}
@@ -97,7 +97,7 @@ export function AiAssistantPanel({
             className="btn-tactile inline-flex items-center gap-1 rounded border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)] disabled:opacity-60"
           >
             {loadingMode === 'improve' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden="true" />
             ) : (
               <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
@@ -111,7 +111,7 @@ export function AiAssistantPanel({
             className="btn-tactile inline-flex items-center gap-1 rounded bg-[var(--p-accent)] px-2.5 py-1.5 text-xs font-medium text-[var(--p-accent-ink)] disabled:opacity-60"
           >
             {loadingMode === 'suggest-tags' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden="true" />
             ) : (
               <Tag className="h-3.5 w-3.5" aria-hidden="true" />
             )}
@@ -123,7 +123,7 @@ export function AiAssistantPanel({
       {error ? (
         <div
           role="alert"
-          className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500 dark:text-rose-300"
+          className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300 dark:text-rose-300"
         >
           {error}
         </div>

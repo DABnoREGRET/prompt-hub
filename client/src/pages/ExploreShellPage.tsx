@@ -7,7 +7,7 @@ import {
   FileCode2,
   Terminal,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { healthApi } from '../api/auth.api';
 import { ApiClientError } from '../api/client';
@@ -86,6 +86,11 @@ export function ExploreShellPage() {
 
   const [specimenTab, setSpecimenTab] = useState<SpecimenTab>('skill');
   const [specimenCopied, setSpecimenCopied] = useState(false);
+  const tabRefs = useRef<Record<SpecimenTab, HTMLButtonElement | null>>({
+    skill: null,
+    prompt: null,
+    snippet: null,
+  });
 
   const [apiStatus, setApiStatus] = useState<ApiStatus>('checking');
   const [categories, setCategories] = useState<CategoryItem[]>([]);
@@ -345,19 +350,43 @@ export function ExploreShellPage() {
             <div className="overflow-hidden rounded-md border border-[var(--p-hairline)] bg-[var(--p-code-bg)] text-[var(--p-code-ink)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
                 <div role="tablist" aria-label="Vault format specimens" className="flex items-center gap-1">
-                  {(['skill', 'prompt', 'snippet'] as const).map((tabKey) => {
+                  {(['skill', 'prompt', 'snippet'] as const).map((tabKey, idx, order) => {
                     const active = specimenTab === tabKey;
+                    const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+                      let nextKey: SpecimenTab | null = null;
+                      if (event.key === 'ArrowRight') {
+                        nextKey = order[(idx + 1) % order.length];
+                      } else if (event.key === 'ArrowLeft') {
+                        nextKey = order[(idx - 1 + order.length) % order.length];
+                      } else if (event.key === 'Home') {
+                        nextKey = order[0];
+                      } else if (event.key === 'End') {
+                        nextKey = order[order.length - 1];
+                      }
+                      if (nextKey) {
+                        event.preventDefault();
+                        setSpecimenTab(nextKey);
+                        tabRefs.current[nextKey]?.focus();
+                      }
+                    };
                     return (
                       <button
                         key={tabKey}
+                        ref={(el) => {
+                          tabRefs.current[tabKey] = el;
+                        }}
+                        id={`specimen-tab-${tabKey}`}
                         type="button"
                         role="tab"
                         aria-selected={active}
+                        aria-controls={`specimen-panel-${tabKey}`}
+                        tabIndex={active ? 0 : -1}
                         onClick={() => setSpecimenTab(tabKey)}
-                        className={`rounded px-2.5 py-1 font-mono text-xs transition-colors ${
+                        onKeyDown={handleTabKeyDown}
+                        className={`min-h-7 rounded px-2.5 py-1 font-mono text-xs transition-colors ${
                           active
                             ? 'bg-[var(--p-accent)] font-medium text-[var(--p-accent-ink)]'
-                            : 'text-white/70 hover:text-white'
+                            : 'text-white/85 hover:text-white'
                         }`}
                       >
                         {HERO_SPECIMENS[tabKey].label}
@@ -369,7 +398,7 @@ export function ExploreShellPage() {
                 <button
                   type="button"
                   onClick={handleCopySpecimen}
-                  className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 font-mono text-xs text-white/85 hover:border-white/40 hover:text-white"
+                  className="inline-flex min-h-7 items-center gap-1 rounded border border-white/25 px-2.5 py-1 font-mono text-xs text-white hover:border-white/40 hover:text-white"
                 >
                   {specimenCopied ? (
                     <>
@@ -385,13 +414,23 @@ export function ExploreShellPage() {
                 </button>
               </div>
 
-              <div className="border-b border-white/10 px-4 py-1.5 font-mono text-xs text-white/55">
-                {activeSpecimen.filename}
-              </div>
+              <div
+                id={`specimen-panel-${specimenTab}`}
+                role="tabpanel"
+                aria-labelledby={`specimen-tab-${specimenTab}`}
+              >
+                <div className="border-b border-white/10 px-4 py-1.5 font-mono text-xs text-white/80">
+                  {activeSpecimen.filename}
+                </div>
 
-              <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]">
-                <code>{activeSpecimen.content}</code>
-              </pre>
+                <pre
+                  tabIndex={0}
+                  aria-label={`${activeSpecimen.label} example code`}
+                  className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-[var(--p-code-ink)]"
+                >
+                  <code>{activeSpecimen.content}</code>
+                </pre>
+              </div>
             </div>
           </div>
         </div>

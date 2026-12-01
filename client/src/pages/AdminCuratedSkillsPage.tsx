@@ -341,7 +341,7 @@ export function AdminCuratedSkillsPage() {
         {formError ? (
           <div
             role="alert"
-            className="mt-4 rounded border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-500 dark:text-rose-300"
+            className="mt-4 rounded border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300 dark:text-rose-300"
           >
             {formError}
           </div>
@@ -362,7 +362,7 @@ export function AdminCuratedSkillsPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Superpowers Dev Workflow"
-                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
 
@@ -379,7 +379,7 @@ export function AdminCuratedSkillsPage() {
                 value={harness}
                 onChange={(e) => setHarness(e.target.value)}
                 placeholder="Claude Code / Cursor / MCP"
-                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
 
@@ -396,7 +396,7 @@ export function AdminCuratedSkillsPage() {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="Software Workflow / MCP Plugin"
-                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
           </div>
@@ -415,7 +415,7 @@ export function AdminCuratedSkillsPage() {
                 value={repoUrl}
                 onChange={(e) => setRepoUrl(e.target.value)}
                 placeholder="https://github.com/org/skills"
-                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
 
@@ -432,7 +432,7 @@ export function AdminCuratedSkillsPage() {
                 value={docsUrl}
                 onChange={(e) => setDocsUrl(e.target.value)}
                 placeholder="https://agentskills.io"
-                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
           </div>
@@ -451,7 +451,7 @@ export function AdminCuratedSkillsPage() {
                 value={installCommand}
                 onChange={(e) => setInstallCommand(e.target.value)}
                 placeholder="npx skills add org/repo"
-                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 font-mono text-xs text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 font-mono text-xs text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
 
@@ -467,7 +467,7 @@ export function AdminCuratedSkillsPage() {
                 type="text"
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
-                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
           </div>
@@ -485,7 +485,7 @@ export function AdminCuratedSkillsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Concise summary of what the plugin or skill does..."
-              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+              className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
             />
           </div>
 
@@ -502,7 +502,7 @@ export function AdminCuratedSkillsPage() {
               value={skillMdContent}
               onChange={(e) => setSkillMdContent(e.target.value)}
               placeholder="---&#10;name: my-skill&#10;description: Trigger rules...&#10;---"
-              className="w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-3 font-mono text-xs text-[var(--p-code-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+              className="w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-code-bg)] p-3 font-mono text-xs text-[var(--p-code-ink)] focus:border-[var(--p-accent)]"
             />
           </div>
 
@@ -592,7 +592,7 @@ export function AdminCuratedSkillsPage() {
                     type="button"
                     aria-label={`Delete ${item.title}`}
                     onClick={() => void handleDelete(item)}
-                    className="btn-tactile inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-500 hover:bg-rose-500/20 dark:text-rose-300"
+                    className="btn-tactile inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 dark:text-rose-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Delete
@@ -627,7 +627,7 @@ export function AdminCuratedSkillsPage() {
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
                 placeholder="e.g., Observability"
-                className="h-9 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-9 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
 
@@ -644,7 +644,7 @@ export function AdminCuratedSkillsPage() {
                 value={topicDescription}
                 onChange={(e) => setTopicDescription(e.target.value)}
                 placeholder="Optional summary..."
-                className="h-9 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+                className="h-9 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
               />
             </div>
 
@@ -677,7 +677,7 @@ export function AdminCuratedSkillsPage() {
                     type="button"
                     aria-label={`Remove topic ${topic.name}`}
                     onClick={() => void handleDeleteTopic(topic)}
-                    className="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-xs text-rose-500 hover:bg-rose-500/20 dark:text-rose-300"
+                    className="inline-flex min-h-7 items-center rounded border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 dark:text-rose-300"
                   >
                     Remove
                   </button>

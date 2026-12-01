@@ -72,7 +72,7 @@ export function RegisterPage() {
       {serverError ? (
         <div
           role="alert"
-          className="mt-4 rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-500 dark:text-rose-300"
+          className="mt-4 rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300"
         >
           {serverError}
         </div>
@@ -90,13 +90,20 @@ export function RegisterPage() {
             id="register-username"
             type="text"
             autoComplete="username"
+            aria-invalid={Boolean(fieldErrors.username)}
+            aria-describedby={fieldErrors.username ? 'register-username-error' : undefined}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
             placeholder="dev_member"
           />
           {fieldErrors.username ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.username}</p>
+            <p
+              id="register-username-error"
+              className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300"
+            >
+              {fieldErrors.username}
+            </p>
           ) : null}
         </div>
 
@@ -111,13 +118,20 @@ export function RegisterPage() {
             id="register-email"
             type="email"
             autoComplete="email"
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
             placeholder="you@example.com"
           />
           {fieldErrors.email ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.email}</p>
+            <p
+              id="register-email-error"
+              className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300"
+            >
+              {fieldErrors.email}
+            </p>
           ) : null}
         </div>
 
@@ -132,13 +146,20 @@ export function RegisterPage() {
             id="register-password"
             type="password"
             autoComplete="new-password"
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
             placeholder="Min 8 chars, letters + numbers"
           />
           {fieldErrors.password ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.password}</p>
+            <p
+              id="register-password-error"
+              className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300"
+            >
+              {fieldErrors.password}
+            </p>
           ) : null}
         </div>
 
@@ -153,13 +174,22 @@ export function RegisterPage() {
             id="register-confirm-password"
             type="password"
             autoComplete="new-password"
+            aria-invalid={Boolean(fieldErrors.confirmPassword)}
+            aria-describedby={
+              fieldErrors.confirmPassword ? 'register-confirm-password-error' : undefined
+            }
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
             placeholder="Re-enter password"
           />
           {fieldErrors.confirmPassword ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.confirmPassword}</p>
+            <p
+              id="register-confirm-password-error"
+              className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300"
+            >
+              {fieldErrors.confirmPassword}
+            </p>
           ) : null}
         </div>
 

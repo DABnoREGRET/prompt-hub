@@ -66,7 +66,7 @@ export function LoginPage() {
       {serverError ? (
         <div
           role="alert"
-          className="mt-4 rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-500 dark:text-rose-300"
+          className="mt-4 rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300"
         >
           {serverError}
         </div>
@@ -84,13 +84,20 @@ export function LoginPage() {
             id="login-email"
             type="text"
             autoComplete="username"
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
             placeholder="you@example.com or username"
           />
           {fieldErrors.email ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.email}</p>
+            <p
+              id="login-email-error"
+              className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300"
+            >
+              {fieldErrors.email}
+            </p>
           ) : null}
         </div>
 
@@ -105,13 +112,20 @@ export function LoginPage() {
             id="login-password"
             type="password"
             autoComplete="current-password"
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="mt-1 block h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
             placeholder="••••••••"
           />
           {fieldErrors.password ? (
-            <p className="mt-1 text-xs text-rose-500">{fieldErrors.password}</p>
+            <p
+              id="login-password-error"
+              className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300"
+            >
+              {fieldErrors.password}
+            </p>
           ) : null}
         </div>
 

@@ -65,7 +65,7 @@ export function FilterBar({
             value={searchValue}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Search snippets, prompts, SKILL.md, or tags..."
-            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] py-2 pl-9 pr-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] py-2 pl-9 pr-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)] focus-visible:outline-none"
           />
         </div>
 
@@ -89,7 +89,7 @@ export function FilterBar({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onTypeChange(option.value)}
-                className={`flex-1 rounded px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                className={`min-h-8 flex-1 rounded px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? 'bg-[var(--p-accent)] text-[var(--p-accent-ink)]'
                     : 'text-[var(--p-muted)] hover:bg-[var(--p-surface)] hover:text-[var(--p-ink)]'
@@ -106,7 +106,7 @@ export function FilterBar({
             aria-label="Filter by language"
             value={selectedLanguage}
             onChange={(event) => onLanguageChange(event.target.value)}
-            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus-visible:outline-none"
           >
             <option value="">All Languages</option>
             {LANGUAGE_OPTIONS.map((lang) => (
@@ -122,7 +122,7 @@ export function FilterBar({
             aria-label="Sort entries"
             value={sortBy}
             onChange={(event) => onSortChange(event.target.value as EntrySortBy)}
-            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus:outline-none"
+            className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)] focus-visible:outline-none"
           >
             <option value="newest">Newest First</option>
             <option value="popular">Most Bookmarked</option>
@@ -134,12 +134,16 @@ export function FilterBar({
       {categories.length > 0 || selectedTag || hasActiveFilters ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--p-hairline)] pt-3">
           {categories.length > 0 ? (
-            <div aria-label="Categories" className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Categories"
+              className="flex flex-wrap items-center gap-2"
+            >
               <button
                 type="button"
                 aria-pressed={selectedCategory === ''}
                 onClick={() => onCategoryChange('')}
-                className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-7 rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
                   selectedCategory === ''
                     ? 'border-[var(--p-accent)] bg-[var(--p-accent)] text-[var(--p-accent-ink)]'
                     : 'border-[var(--p-hairline)] bg-[var(--p-bg)] text-[var(--p-ink)] hover:border-[var(--p-accent)]'
@@ -155,7 +159,7 @@ export function FilterBar({
                     type="button"
                     aria-pressed={active}
                     onClick={() => onCategoryChange(active ? '' : cat.slug)}
-                    className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                    className={`min-h-7 rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
                       active
                         ? 'border-[var(--p-accent)] bg-[var(--p-accent)] text-[var(--p-accent-ink)]'
                         : 'border-[var(--p-hairline)] bg-[var(--p-bg)] text-[var(--p-ink)] hover:border-[var(--p-accent)]'
@@ -172,13 +176,13 @@ export function FilterBar({
 
           <div className="flex flex-wrap items-center gap-2">
             {selectedTag ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-medium text-[var(--p-ink)]">
+              <span className="inline-flex min-h-7 items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-medium text-[var(--p-ink)]">
                 Tag: {selectedTag}
                 <button
                   type="button"
                   onClick={onClearTag}
                   aria-label={`Clear tag filter ${selectedTag}`}
-                  className="rounded p-0.5 hover:bg-sky-500/20"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center rounded hover:bg-sky-500/20"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
@@ -189,7 +193,7 @@ export function FilterBar({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="btn-tactile inline-flex items-center gap-1 rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-1 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)]"
+                className="btn-tactile inline-flex min-h-7 items-center gap-1 rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-2.5 py-1 text-xs font-medium text-[var(--p-ink)] hover:border-[var(--p-accent)]"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Clear Filters
