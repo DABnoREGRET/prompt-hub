@@ -1,23 +1,112 @@
 import type { ApiErrorBody } from '../types/api';
 
-const TOKEN_STORAGE_KEY = 'prompthub_token';
+export const TOKEN_STORAGE_KEY = 'prompthub_token';
+export const USER_STORAGE_KEY = 'prompthub_user';
+export const REMEMBER_STORAGE_KEY = 'prompthub_remember';
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api'
 ).replace(/\/+$/, '');
 
+function readStorage(store: Storage | undefined, key: string): string | null {
+  if (!store) return null;
+  try {
+    return store.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(
+  store: Storage | undefined,
+  key: string,
+  value: string,
+): void {
+  if (!store) return;
+  try {
+    store.setItem(key, value);
+  } catch {
+    // Ignore quota/private-mode storage errors
+  }
+}
+
+function removeStorage(store: Storage | undefined, key: string): void {
+  if (!store) return;
+  try {
+    store.removeItem(key);
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
+function getLocal(): Storage | undefined {
+  return typeof localStorage === 'undefined' ? undefined : localStorage;
+}
+
+function getSession(): Storage | undefined {
+  return typeof sessionStorage === 'undefined' ? undefined : sessionStorage;
+}
+
 export const tokenStorage = {
   get(): string | null {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage.getItem(TOKEN_STORAGE_KEY);
+    return (
+      readStorage(getLocal(), TOKEN_STORAGE_KEY) ??
+      readStorage(getSession(), TOKEN_STORAGE_KEY)
+    );
   },
-  set(token: string): void {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  isPersistent(): boolean {
+    const localToken = readStorage(getLocal(), TOKEN_STORAGE_KEY);
+    if (localToken) return true;
+    const sessionToken = readStorage(getSession(), TOKEN_STORAGE_KEY);
+    if (sessionToken) return false;
+    return readStorage(getLocal(), REMEMBER_STORAGE_KEY) !== 'false';
+  },
+  set(token: string, remember = true): void {
+    const local = getLocal();
+    const session = getSession();
+    if (remember) {
+      writeStorage(local, TOKEN_STORAGE_KEY, token);
+      writeStorage(local, REMEMBER_STORAGE_KEY, 'true');
+      removeStorage(session, TOKEN_STORAGE_KEY);
+    } else {
+      writeStorage(session, TOKEN_STORAGE_KEY, token);
+      writeStorage(local, REMEMBER_STORAGE_KEY, 'false');
+      removeStorage(local, TOKEN_STORAGE_KEY);
+      removeStorage(local, USER_STORAGE_KEY);
+    }
+  },
+  getCachedUser<T>(): T | null {
+    const raw =
+      readStorage(getLocal(), USER_STORAGE_KEY) ??
+      readStorage(getSession(), USER_STORAGE_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return null;
+    }
+  },
+  setCachedUser(user: unknown, remember?: boolean): void {
+    const persist = remember ?? tokenStorage.isPersistent();
+    const serialized = JSON.stringify(user);
+    const local = getLocal();
+    const session = getSession();
+    if (persist) {
+      writeStorage(local, USER_STORAGE_KEY, serialized);
+      removeStorage(session, USER_STORAGE_KEY);
+    } else {
+      writeStorage(session, USER_STORAGE_KEY, serialized);
+      removeStorage(local, USER_STORAGE_KEY);
+    }
   },
   clear(): void {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    const local = getLocal();
+    const session = getSession();
+    removeStorage(local, TOKEN_STORAGE_KEY);
+    removeStorage(local, USER_STORAGE_KEY);
+    removeStorage(local, REMEMBER_STORAGE_KEY);
+    removeStorage(session, TOKEN_STORAGE_KEY);
+    removeStorage(session, USER_STORAGE_KEY);
   },
 };
 
