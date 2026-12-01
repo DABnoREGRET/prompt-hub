@@ -111,4 +111,65 @@ describe('AI Assistant Panel Integration', () => {
       );
     });
   });
+
+  it('opens the dockable AI side/bottom panel, switches Left/Right/Bottom dock positions, and closes via Escape', async () => {
+    localStorage.setItem('prompthub_token', 'dab-jwt');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/me')) {
+        return new Response(JSON.stringify({ user: DAB_USER }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/categories')) {
+        return new Response(JSON.stringify({ categories: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/new']}>
+        <ToastProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const user = userEvent.setup();
+    const launcher = await screen.findByRole('button', { name: /open ai assistant panel/i });
+    expect(launcher).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(launcher);
+
+    const drawer = await screen.findByRole('complementary', {
+      name: /ai vault assistant/i,
+    });
+    expect(drawer).toHaveAttribute('data-dock', 'right');
+
+    await user.click(screen.getByRole('button', { name: /dock left/i }));
+    expect(drawer).toHaveAttribute('data-dock', 'left');
+    expect(localStorage.getItem('prompthub_ai_dock')).toBe('left');
+
+    await user.click(screen.getByRole('button', { name: /dock bottom/i }));
+    expect(drawer).toHaveAttribute('data-dock', 'bottom');
+    expect(localStorage.getItem('prompthub_ai_dock')).toBe('bottom');
+
+    await user.click(screen.getByRole('button', { name: /dock right/i }));
+    expect(drawer).toHaveAttribute('data-dock', 'right');
+    expect(localStorage.getItem('prompthub_ai_dock')).toBe('right');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('complementary', { name: /ai vault assistant/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
 });
