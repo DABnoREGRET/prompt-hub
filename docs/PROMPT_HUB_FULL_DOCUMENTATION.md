@@ -658,6 +658,7 @@ curl -s http://localhost:8080/api/health
    - `VITE_API_BASE_URL` = `https://prompthub-api-dev.onrender.com/api`
 3. In **Settings → Pages**, set **Source** to **GitHub Actions**.
 4. Pushing to `dev` or `main` triggers `.github/workflows/deploy-pages.yml`, publishing live to `https://dabnoregret.github.io/prompt-hub/`.
+5. Pushing to `main` (including merges from `dev`) triggers `.github/workflows/release.yml`: it reads the newest `## [x.y.z]` section at the top of `CHANGELOG.md`, and if `vx.y.z` has no GitHub Release yet, creates one titled `Prompt Hub vx.y.z` with all CHANGELOG sections newer than the previous release tag plus a `compare` link. Bump `CHANGELOG.md` (and the three `package.json` versions) in the same PR to cut a release.
 
 ---
 
