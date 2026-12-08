@@ -17,7 +17,8 @@ Prompt Hub provides a unified developer workspace for storing, categorizing, dis
 | Capability | Guest | User (`USER`) | Admin (`ADMIN`) |
 |---|---|---|---|
 | Browse, search, filter, sort public entries + Quick Preview modal | Allowed | Allowed | Allowed |
-| View public entry detail, YAML frontmatter preview, copy/download `SKILL.md`, Prompt Playground | Allowed | Allowed | Allowed |
+| View public entry detail, YAML frontmatter preview, copy/download `SKILL.md`, Prompt Playground, comments on public entries | Allowed | Allowed | Allowed |
+| Post comments on entries | Denied (`401`) | Allowed (any entry they can view) | Allowed |
 | Browse Curated AI Harness Skills (`/skills`) & detail pages (`/skills/:slug`) | Allowed | Allowed | Allowed |
 | Register / Login (email or username) / Logout / View own profile (`/me`) | Register / Login | Logout / `/me` | Logout / `/me` |
 | View private entries | Denied (`403`/`404`) | Own entries only | Own entries + moderated view |
@@ -43,7 +44,7 @@ Prompt Hub provides a unified developer workspace for storing, categorizing, dis
 - **Actors**: Guest, User, Admin
 - **Flow**:
   1. Visitor opens Explore (`/`); frontend calls `GET /api/entries?page=1&pageSize=12&sortBy=newest`.
-  2. Visitor searches by keyword (`q`, debounced 300ms) across title, description, content, and tags.
+  2. Visitor searches by keyword (`q`, debounced 300ms) across title, description, content, tags, and **author username** (case-insensitive `ILIKE` — searching `dabber` returns that author's posts).
   3. Visitor filters by `type` (`SNIPPET` | `PROMPT` | `SKILL`), `category` (slug), `language`, or `tag`.
   4. Visitor sorts by `newest`, `popular` (bookmark count), or `title`, with URL query params synchronized.
   5. Clicking **Preview** on any `EntryPreviewCard` opens a **Quick Preview** modal displaying formatted YAML frontmatter, highlighted `{{variables}}`, line/token telemetry, copy button, and direct link to `/entries/:id`.
@@ -60,7 +61,7 @@ Prompt Hub provides a unified developer workspace for storing, categorizing, dis
 - **Actors**: User, Admin
 - **Flow**:
   1. Authenticated user navigates to `/new` (`New Entry`).
-  2. Completes `title`, `entryType` (`SNIPPET`, `PROMPT`, or `SKILL`), `language`, `categoryId`, `visibility` (`PUBLIC` or `PRIVATE`), optional `description`, `content`, and up to 8 `tags`.
+  2. Completes `title`, `entryType` (`SNIPPET`, `PROMPT`, or `SKILL`), `language` (choose from the predefined list **or** `Custom language...` with a free-text value, 1–40 chars, lowercased), `categoryId`, `visibility` (`PUBLIC` or `PRIVATE`), optional `description`, `content`, and up to 8 `tags`.
   3. When `entryType === 'SKILL'`, an **Insert SKILL.md Template** button pre-fills valid YAML frontmatter and workflow sections.
   4. Submits `POST /api/entries`; backend validates payload, upserts normalized tags inside a transaction, creates entry with `authorId = req.user.id`, and redirects to `/entries/:id`.
 
@@ -108,6 +109,13 @@ Prompt Hub provides a unified developer workspace for storing, categorizing, dis
   1. Visitor opens `/skills`, searches by keyword or filters by target harness (`Claude Code`, `MCP / Browser`, `Universal SKILL.md`, etc.), copies CLI install commands or `SKILL.md` starters, and follows verified Repository/Docs links.
   2. Clicking any skill title or **View Skill Detail** opens `/skills/:slug`, fetching `GET /api/curated-skills/:slugOrId`, rendering full harness/category/featured badges, CLI install command copy, **Copy SKILL.md**, **Download SKILL.md**, `EntryContentPreview`, and `PromptPlayground` when `{{variables}}` are present.
 
+### UC-12: Entry Comments
+- **Actors**: Guest, User, Admin
+- **Flow**:
+  1. The entry detail page (`/entries/:id`) mounts `EntryComments`, which fetches `GET /api/entries/:id/comments`. Guests and users read comments on `PUBLIC` entries; `PRIVATE` entries return `403` unless the viewer is the author or an admin.
+  2. Authenticated users type into the `Add a comment` textarea (client disables submit while blank) and submit `POST /api/entries/:id/comments` with `{ content }`. The backend trims content, enforces 1–2000 chars (`422` when blank/too long), persists the comment with `authorId = req.user.id`, and returns `201 { comment }`.
+  3. The new comment is appended optimistically to the list; loading, empty ("No comments yet."), and error states are rendered accessibly. Unauthenticated visitors see a **Sign in** link instead of the form.
+
 ## 4. Input Validation Rules (Frontend & Backend Parity)
 
 | Field | Constraints | Error Code / Status |
@@ -118,7 +126,8 @@ Prompt Hub provides a unified developer workspace for storing, categorizing, dis
 | `password` | Register: 8–72 chars, >= 1 letter & >= 1 number; Login: non-empty | `422 VALIDATION_ERROR` |
 | `entry.title` | Required, 3–120 chars, trimmed | `422 VALIDATION_ERROR` |
 | `entry.entryType` | Enum: `'SNIPPET' \| 'PROMPT' \| 'SKILL'` | `422 VALIDATION_ERROR` |
-| `entry.language` | Required, 1–40 chars (e.g. `typescript`, `python`, `sql`, `markdown`) | `422 VALIDATION_ERROR` |
+| `entry.language` | Required, 1–40 chars (e.g. `typescript`, `python`, `sql`, `markdown`); entry form also allows a custom free-text value via the `Custom language...` option | `422 VALIDATION_ERROR` |
+| `comment.content` | Required, 1–2000 chars after trim; blank/whitespace-only rejected | `422 VALIDATION_ERROR` |
 | `entry.visibility` | Enum: `'PUBLIC' \| 'PRIVATE'` | `422 VALIDATION_ERROR` |
 | `entry.content` | Required, 10–20,000 chars | `422 VALIDATION_ERROR` |
 | `entry.description` | Optional, max 500 chars | `422 VALIDATION_ERROR` |
@@ -133,7 +142,7 @@ Every interactive screen implements explicit, accessible (`role="status"` / `rol
 | Screen | Loading State | Empty State | Error State | Success State |
 |---|---|---|---|---|
 | **Explore (`/`)** | 6-card responsive skeleton grid | "No entries match your filters" + **Reset Filters** button | Inline alert banner with **Retry** button | Hero specimen + grid of cards + Quick Preview modal + pagination |
-| **Entry Detail (`/entries/:id`)** | Header + content skeleton | `404` card with **Back to Explore** link | Permission denied (`403`) or network error + Retry | `EntryContentPreview` (YAML manifest / Raw toggle), Copy/Download, `PromptPlayground`, `AiAssistantPanel` |
+| **Entry Detail (`/entries/:id`)** | Header + content skeleton | `404` card with **Back to Explore** link | Permission denied (`403`) or network error + Retry | `EntryContentPreview` (YAML manifest / Raw toggle), Copy/Download, `PromptPlayground`, `AiAssistantPanel`, `EntryComments` (list + form / sign-in CTA) |
 | **Curated Skills (`/skills`)** | 4-card skeleton | "No curated skills match your filter" + **Reset Filters** | Error banner + Retry | Filterable skill cards with CLI install copy, `SKILL.md` preview, links to `/skills/:slug` & external repos |
 | **Skill Detail (`/skills/:slug`)** | Detail skeleton | `404` card with **Browse Curated Skills** link | Error banner + Retry | Harness/category badges, CLI install copy, Copy/Download `SKILL.md`, `EntryContentPreview` |
 | **My Vault (`/vault`)** | Card skeleton | "Your vault is empty" + **Create First Entry** CTA | Error banner + Retry | Filterable list with Edit/Delete modal & visibility badges |

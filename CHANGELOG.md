@@ -2,6 +2,14 @@
 
 All notable changes to **Prompt Hub** are documented in this file.
 
+## [1.1.0] - 2026-12-08
+### Added
+- **Entry Comment Section (`PR #29`)**: New `comments` table (migration `003_comments.sql`) with `GET/POST /api/entries/:id/comments`. Listing is public but respects entry visibility (`403` on private entries for non-viewers); creating requires authentication and trims content to 1–2000 characters (`422` on blank). Frontend `EntryComments` component mounted on the entry detail page with loading/empty/error states, authenticated comment form, and sign-in CTA for guests.
+- **Search by Author Username (`PR #29`)**: `GET /api/entries?q=` now also matches `users.username` case-insensitively (`ILIKE`) alongside title, description, content, and tags — typing an author's username in Explore returns that author's posts. Pagination count query joins `users` accordingly.
+- **Custom Language in Entry Form (`PR #29`)**: The `Language` select on `/new` and `/entries/:id/edit` gains a `Custom language...` option that reveals a free-text input (max 40 characters, lowercased by existing Zod schemas on both client and server), so authors are no longer restricted to the predefined language list.
+### Testing
+- Added `server/tests/comments.test.ts`, `server/tests/entry-search-author.test.ts`, `server/tests/entry-custom-language.test.ts`, `client/tests/entry-comments.test.tsx`, `client/tests/entry-custom-language.test.tsx`. Suite now totals **28 test files / 100 tests** (server 15/58, client 13/42).
+
 ## [1.0.1] - 2026-11-29
 
 ### Added

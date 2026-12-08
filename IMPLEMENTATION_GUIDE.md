@@ -25,14 +25,14 @@ Because GitHub Pages (`https://<owner>.github.io`) and Render (`https://<service
 
 Every backend module strictly separates HTTP transport, validation, business logic, and SQL persistence:
 
-1. **`routes/`**: Maps REST endpoints (`/health`, `/auth`, `/categories`, `/tags`, `/entries`, `/bookmarks`, `/ai`, `/curated-skills`, `/admin`) and composes middlewares (`authenticate`, `requireRole`, `validateBody`, `createAuthRateLimiter`, `createAiRateLimiter`).
+1. **`routes/`**: Maps REST endpoints (`/health`, `/auth`, `/categories`, `/tags`, `/entries` incl. `/:id/comments` & `/:id/bookmark`, `/bookmarks`, `/ai`, `/curated-skills`, `/admin`) and composes middlewares (`authenticate`, `requireRole`, `validateBody`, `createAuthRateLimiter`, `createAiRateLimiter`).
 2. **`middlewares/`**:
    - `auth.ts`: Verifies HS256-pinned JWT Bearer token, enforces `users.is_active`, attaches `req.user`, and logs `RBAC_ACCESS_DENIED` / `AUTH_DEACTIVATED_BLOCKED` security events.
    - `validate.ts`: Validates `req.body` and `req.query` via Zod, returning standardized `422 VALIDATION_ERROR`.
    - `rateLimiter.ts`: Scoped `express-rate-limit` guards for general `/api`, `/api/auth/login|register`, and `/api/ai/analyze`.
    - `errorHandler.ts`: Centralized Express error handler mapping `AppError` and unexpected faults to `{ error: { code, message, details? } }`.
 3. **`controllers/`**: Extracts validated inputs and returns consistent JSON responses + HTTP status codes (`200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`).
-4. **`services/`**: Enforces ownership rules, self-deactivation protection, timing-equalized email-or-username authentication, tag normalization, and OpenRouter free-only AI orchestration (`isFreeOpenRouterModel`, `resolveFreeOpenRouterModel`).
+4. **`services/`**: Enforces ownership rules, entry-visibility checks for comments (private entries only for author/admin), self-deactivation protection, timing-equalized email-or-username authentication, tag normalization, and OpenRouter free-only AI orchestration (`isFreeOpenRouterModel`, `resolveFreeOpenRouterModel`).
 5. **`models/` & `utils/`**: Parameterized SQL queries via `db/client.ts` (`pg.Pool` / `@electric-sql/pglite`), SSRF URL guards (`urlSecurity.ts`), and redacted audit logging (`securityLogger.ts`).
 
 ## 3. Frontend Architecture (`client/src/`)
