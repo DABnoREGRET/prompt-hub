@@ -139,6 +139,12 @@ describe('Structured Preview, Curated Skill Detail, Bookmarks & Admin Console', 
           headers: { 'Content-Type': 'application/json' },
         });
       }
+      if (url.includes('/comments')) {
+        return new Response(JSON.stringify({ comments: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
       if (url.includes('/entries')) {
         return new Response(
           JSON.stringify({

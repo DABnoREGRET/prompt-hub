@@ -73,3 +73,13 @@ export interface BookmarkToggleResponse {
   bookmarked: boolean;
   bookmarkCount: number;
 }
+
+export interface CommentItem {
+  id: number;
+  entryId: number;
+  authorId: number;
+  authorUsername: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -21,6 +21,7 @@ import {
   removeBookmarkApi,
 } from '../api/entries.api';
 import { AiAssistantPanel } from '../components/entries/AiAssistantPanel';
+import { EntryComments } from '../components/entries/EntryComments';
 import {
   EntryContentPreview,
   extractTemplateVariables,
@@ -370,6 +371,8 @@ export function EntryDetailPage() {
             language={entry.language}
             content={entry.content}
           />
+
+          <EntryComments entryId={entry.id} isAuthenticated={isAuthenticated} />
 
           {isAuthenticated ? (
             <AiAssistantPanel

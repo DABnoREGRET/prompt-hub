@@ -1,6 +1,7 @@
 import type {
   BookmarkToggleResponse,
   CategoryItem,
+  CommentItem,
   CreateEntryPayload,
   EntriesQueryParams,
   EntrySummary,
@@ -87,4 +88,16 @@ export function removeBookmarkApi(id: number): Promise<BookmarkToggleResponse> {
 
 export function fetchBookmarksApi(): Promise<{ data: EntrySummary[] }> {
   return apiRequest<{ data: EntrySummary[] }>('/bookmarks');
+}
+export function fetchCommentsApi(entryId: number): Promise<{ comments: CommentItem[] }> {
+  return apiRequest<{ comments: CommentItem[] }>(`/entries/${entryId}/comments`);
+}
+export function createCommentApi(
+  entryId: number,
+  content: string,
+): Promise<{ comment: CommentItem }> {
+  return apiRequest<{ comment: CommentItem }>(`/entries/${entryId}/comments`, {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  });
 }

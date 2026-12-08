@@ -80,6 +80,12 @@ function mockPublicApis() {
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       );
     }
+    if (url.includes('/entries/1/comments')) {
+      return new Response(JSON.stringify({ comments: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     if (url.includes('/entries/1')) {
       return new Response(JSON.stringify({ entry: SAMPLE_ENTRIES[0] }), {
         status: 200,
