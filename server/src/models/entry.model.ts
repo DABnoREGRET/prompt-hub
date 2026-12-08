@@ -123,6 +123,7 @@ export async function listPublicEntries(
       e.title ILIKE ${p}
       OR e.description ILIKE ${p}
       OR e.content ILIKE ${p}
+      OR u.username ILIKE ${p}
       OR EXISTS (
         SELECT 1 FROM entry_tags etq
         JOIN tags tq ON tq.id = etq.tag_id
@@ -160,6 +161,7 @@ export async function listPublicEntries(
   const countSql = `
     SELECT COUNT(*)::int AS total
     FROM entries e
+    JOIN users u ON u.id = e.author_id
     LEFT JOIN categories c ON c.id = e.category_id
     ${whereClause}
   `;

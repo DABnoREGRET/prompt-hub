@@ -29,6 +29,8 @@ const FORM_LANGUAGES = [
   'plaintext',
 ] as const;
 
+const CUSTOM_LANGUAGE_VALUE = '__custom__';
+
 const SKILL_MD_STARTER = `---
 name: my-harness-skill
 description: Describe exact trigger phrases and when an AI harness should load this skill.
@@ -56,6 +58,8 @@ export function EntryFormPage() {
   const [title, setTitle] = useState('');
   const [entryType, setEntryType] = useState<EntryType>('SNIPPET');
   const [language, setLanguage] = useState('typescript');
+  const [useCustomLanguage, setUseCustomLanguage] = useState(false);
+  const [customLanguage, setCustomLanguage] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [visibility, setVisibility] = useState<EntryVisibility>('PUBLIC');
   const [description, setDescription] = useState('');
@@ -111,7 +115,14 @@ export function EntryFormPage() {
         }
         setTitle(found.title);
         setEntryType(found.entryType);
-        setLanguage(found.language);
+        if (FORM_LANGUAGES.includes(found.language as (typeof FORM_LANGUAGES)[number])) {
+          setLanguage(found.language);
+          setUseCustomLanguage(false);
+          setCustomLanguage('');
+        } else {
+          setUseCustomLanguage(true);
+          setCustomLanguage(found.language);
+        }
         setCategoryId(found.categoryId);
         setVisibility(found.visibility);
         setDescription(found.description);
@@ -144,13 +155,18 @@ export function EntryFormPage() {
 
   const handleEntryTypeChange = (nextType: EntryType) => {
     setEntryType(nextType);
-    if (nextType === 'SKILL' && language === 'typescript') {
+    const effectiveLanguage = useCustomLanguage ? customLanguage.trim() : language;
+    if (nextType === 'SKILL' && effectiveLanguage === 'typescript') {
       setLanguage('markdown');
+      setUseCustomLanguage(false);
+      setCustomLanguage('');
     }
   };
 
   const handleInsertSkillTemplate = () => {
     setLanguage('markdown');
+    setUseCustomLanguage(false);
+    setCustomLanguage('');
     setContent(SKILL_MD_STARTER);
     setTags((prev) =>
       prev.includes('skill-md') || prev.length >= 8 ? prev : [...prev, 'skill-md'],
@@ -223,7 +239,7 @@ export function EntryFormPage() {
     const parsed = entryFormSchema.safeParse({
       title,
       entryType,
-      language,
+      language: effectiveLanguage,
       categoryId,
       visibility,
       description,
@@ -285,6 +301,8 @@ export function EntryFormPage() {
       </div>
     );
   }
+
+  const effectiveLanguage = useCustomLanguage ? customLanguage : language;
 
   const languageOptions = FORM_LANGUAGES.includes(
     language as (typeof FORM_LANGUAGES)[number],
@@ -379,8 +397,17 @@ export function EntryFormPage() {
             </label>
             <select
               id="entry-language"
-              value={language}
-              onChange={(event) => setLanguage(event.target.value)}
+              value={useCustomLanguage ? CUSTOM_LANGUAGE_VALUE : language}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (next === CUSTOM_LANGUAGE_VALUE) {
+                  setUseCustomLanguage(true);
+                  setCustomLanguage((prev) => prev || '');
+                } else {
+                  setUseCustomLanguage(false);
+                  setLanguage(next);
+                }
+              }}
               className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] focus:border-[var(--p-accent)]"
             >
               {languageOptions.map((lang) => (
@@ -388,7 +415,27 @@ export function EntryFormPage() {
                   {lang}
                 </option>
               ))}
+              <option value={CUSTOM_LANGUAGE_VALUE}>Custom language...</option>
             </select>
+            {useCustomLanguage ? (
+              <div className="mt-2">
+                <label
+                  htmlFor="entry-custom-language"
+                  className="mb-1 block text-sm font-medium text-[var(--p-ink)]"
+                >
+                  Custom language
+                </label>
+                <input
+                  id="entry-custom-language"
+                  type="text"
+                  value={customLanguage}
+                  onChange={(event) => setCustomLanguage(event.target.value)}
+                  placeholder="e.g., C++, Rust, Verilog"
+                  maxLength={40}
+                  className="h-10 w-full rounded-md border border-[var(--p-hairline)] bg-[var(--p-bg)] px-3 text-sm text-[var(--p-ink)] placeholder:text-[var(--p-muted)] focus:border-[var(--p-accent)]"
+                />
+              </div>
+            ) : null}
             {fieldErrors.language ? (
               <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">{fieldErrors.language}</p>
             ) : null}
@@ -579,7 +626,7 @@ export function EntryFormPage() {
 
       <AiAssistantPanel
         entryType={entryType}
-        language={language}
+        language={effectiveLanguage}
         title={title}
         content={content}
         onApplyTags={handleApplyAiTags}
