@@ -1,0 +1,51 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create GitHub release from CHANGELOG
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Newest version declared at the top of CHANGELOG.md drives the release.
+          VERSION=$(grep -m1 -E '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | sed -E 's/^## \[([^]]+)\].*/\1/')
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists — nothing to do."
+            exit 0
+          fi
+          # Every CHANGELOG section newer than the previous release becomes the body.
+          PREV=$(git tag -l 'v*' --sort=-v:refname | grep -vx "$TAG" | head -n1 || true)
+          PREVVER="${PREV#v}"
+          awk -v prev="$PREVVER" '
+            /^## \[/ {
+              ver = $0; sub(/^## \[/, "", ver); sub(/\].*$/, "", ver)
+              if (started && prev != "" && ver == prev) exit
+              started = 1
+            }
+            started { print }
+          ' CHANGELOG.md > body.md
+          {
+            echo "Prompt Hub ${TAG} — release notes auto-generated from CHANGELOG.md on push to \`main\`."
+            echo ""
+            if [ -n "$PREV" ]; then
+              echo "**Full changelog**: https://github.com/${GH_REPO}/compare/${PREV}...${TAG}"
+              echo ""
+            fi
+            cat body.md
+          } > release-notes.md
+          gh release create "$TAG" --title "Prompt Hub ${TAG}" --notes-file release-notes.md
+          echo "Created release ${TAG}."
