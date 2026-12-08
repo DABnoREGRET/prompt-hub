@@ -98,7 +98,7 @@ prompt-hub/
 │   └── decisions/                     # Architecture Decision Records (ADR-001..005)
 ├── .dockerignore                      # Excludes node_modules, dist, .env, local artifacts
 ├── .env.example                       # Template environment variables (no real secrets)
-├── CHANGELOG.md                       # Release history (v1.0.0, v1.0.1)
+├── CHANGELOG.md                       # Release history (v1.0.0, v1.0.1, v1.1.0)
 ├── CAPABILITY_MAP.md                  # Module ownership and dependency graph
 ├── Dockerfile                         # Multi-stage non-root Node 22 Alpine API image
 ├── FUNCTIONAL_SPECIFICATION.md        # Use cases, RBAC matrix, validation, UI states

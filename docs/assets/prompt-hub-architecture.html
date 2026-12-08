@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt Hub — Full-Stack Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..800&family=Funnel+Sans:ital,wght@0,300..800;1,300..800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #0f1f10;
+      --color-ink:     #ffffff;
+      --color-muted:   #b8c6b8;
+      --color-accent:  #c6f19d;
+      --font-sans:     'Funnel Sans', system-ui, sans-serif;
+      --font-display:  'Funnel Display', 'Funnel Sans', system-ui, sans-serif;
+      --font-mono:     'DM Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="prompt-hub-architecture-title prompt-hub-architecture-desc">
+        <title id="prompt-hub-architecture-title">Prompt Hub full-stack architecture</title>
+        <desc id="prompt-hub-architecture-desc">Browser loads the React SPA from GitHub Pages and calls the Express API, which writes to PostgreSQL, runs on PGlite locally, and calls OpenRouter for free AI models.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#b8c6b8"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8ab4ff"/></marker>
+        </defs>
+
+        <!-- background -->
+        <rect width="1280" height="720" fill="#0f1f10"/>
+
+        <!-- header -->
+        <text x="40" y="56" fill="#8fa38f" font-size="8" font-family="'DM Mono', monospace" font-weight="500" letter-spacing="0.18em">04 · ARCHITECTURE &amp; DEPLOYMENT</text>
+        <text x="40" y="104" fill="#ffffff" font-size="40" font-weight="600" font-family="'Funnel Display', 'Funnel Sans', sans-serif" letter-spacing="-0.02em">Full-Stack Architecture &amp; Deployment</text>
+        <text x="40" y="146" fill="#b8c6b8" font-size="13" font-family="'DM Mono', monospace" letter-spacing="0.04em">web: dabnoregret.github.io/prompt-hub   ·   api: prompthub-api-dev.onrender.com</text>
+
+        <!-- zones (before arrows and nodes) -->
+        <rect x="40" y="176" width="288" height="336" rx="8" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.10)" stroke-width="0.8"/>
+        <rect x="144" y="180" width="80" height="12" rx="2" fill="#0f1f10"/>
+        <text x="184" y="189" fill="#8fa38f" font-size="8" font-family="'DM Mono', monospace" font-weight="500" letter-spacing="0.14em" text-anchor="middle">PUBLIC EDGE</text>
+        <rect x="656" y="176" width="288" height="336" rx="8" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.10)" stroke-width="0.8"/>
+        <rect x="744" y="180" width="112" height="12" rx="2" fill="#0f1f10"/>
+        <text x="800" y="189" fill="#8fa38f" font-size="8" font-family="'DM Mono', monospace" font-weight="500" letter-spacing="0.14em" text-anchor="middle">RENDER SERVICE</text>
+
+        <!-- arrows (before boxes) -->
+        <line x1="160" y1="304" x2="160" y2="384" stroke="#b8c6b8" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="304" y1="432" x2="680" y2="432" stroke="#8ab4ff" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <line x1="920" y1="432" x2="1000" y2="432" stroke="#b8c6b8" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="760" y1="384" x2="760" y2="304" stroke="#b8c6b8" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <line x1="800" y1="480" x2="800" y2="544" stroke="#8ab4ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+        <!-- arrow labels on opaque masks (before nodes) -->
+        <rect x="168" y="336" width="60" height="16" rx="2" fill="#0f1f10"/>
+        <text x="198" y="348" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.06em">STATIC</text>
+        <rect x="448" y="408" width="88" height="16" rx="2" fill="#0f1f10"/>
+        <text x="492" y="420" fill="#8ab4ff" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.06em">REST + JWT</text>
+        <rect x="940" y="408" width="40" height="16" rx="2" fill="#0f1f10"/>
+        <text x="960" y="420" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SQL</text>
+        <rect x="768" y="336" width="76" height="16" rx="2" fill="#0f1f10"/>
+        <text x="806" y="348" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.06em">FALLBACK</text>
+        <rect x="808" y="508" width="88" height="16" rx="2" fill="#0f1f10"/>
+        <text x="852" y="520" fill="#8ab4ff" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.06em">AI REQUEST</text>
+
+        <!-- nodes -->
+        <!-- GitHub Pages (external host) -->
+        <rect x="64" y="208" width="240" height="96" rx="6" fill="#0f1f10"/>
+        <rect x="64" y="208" width="240" height="96" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.30)" stroke-width="1"/>
+        <rect x="72" y="220" width="40" height="12" rx="2" fill="transparent" stroke="rgba(255,255,255,0.25)" stroke-width="0.8"/>
+        <text x="92" y="229" fill="#8fa38f" font-size="8" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.08em">HOST</text>
+        <text x="184" y="268" fill="#ffffff" font-size="16" font-weight="600" font-family="'Funnel Sans', system-ui, sans-serif" text-anchor="middle">GitHub Pages</text>
+        <text x="184" y="288" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle">static SPA · CI deploy</text>
+
+        <!-- Browser (input) -->
+        <rect x="64" y="384" width="240" height="96" rx="6" fill="#0f1f10"/>
+        <rect x="64" y="384" width="240" height="96" rx="6" fill="rgba(184,198,184,0.10)" stroke="#8fa38f" stroke-width="1"/>
+        <rect x="72" y="396" width="52" height="12" rx="2" fill="transparent" stroke="rgba(255,255,255,0.25)" stroke-width="0.8"/>
+        <text x="98" y="405" fill="#8fa38f" font-size="8" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLIENT</text>
+        <text x="184" y="444" fill="#ffffff" font-size="16" font-weight="600" font-family="'Funnel Sans', system-ui, sans-serif" text-anchor="middle">Browser</text>
+        <text x="184" y="464" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle">Guest / User / Admin</text>
+
+        <!-- PGlite (optional fallback) -->
+        <rect x="680" y="208" width="240" height="96" rx="6" fill="#0f1f10"/>
+        <rect x="680" y="208" width="240" height="96" rx="6" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="688" y="220" width="52" height="12" rx="2" fill="transparent" stroke="rgba(255,255,255,0.20)" stroke-width="0.8"/>
+        <text x="714" y="229" fill="#b8c6b8" font-size="8" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EMBED</text>
+        <text x="800" y="268" fill="#ffffff" font-size="16" font-weight="600" font-family="'Funnel Sans', system-ui, sans-serif" text-anchor="middle">PGlite</text>
+        <text x="800" y="288" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle">local &amp; CI fallback</text>
+
+        <!-- API Service (focal) -->
+        <rect x="680" y="384" width="240" height="96" rx="6" fill="#0f1f10"/>
+        <rect x="680" y="384" width="240" height="96" rx="6" fill="rgba(198,241,157,0.10)" stroke="#c6f19d" stroke-width="1"/>
+        <rect x="688" y="396" width="36" height="12" rx="2" fill="transparent" stroke="rgba(198,241,157,0.50)" stroke-width="0.8"/>
+        <text x="706" y="405" fill="#c6f19d" font-size="8" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="800" y="444" fill="#ffffff" font-size="16" font-weight="600" font-family="'Funnel Sans', system-ui, sans-serif" text-anchor="middle">API Service</text>
+        <text x="800" y="464" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle">Node 22 · Express · Render</text>
+
+        <!-- PostgreSQL (focal store) -->
+        <rect x="1000" y="384" width="240" height="96" rx="6" fill="#0f1f10"/>
+        <rect x="1000" y="384" width="240" height="96" rx="6" fill="rgba(198,241,157,0.10)" stroke="#c6f19d" stroke-width="1"/>
+        <rect x="1008" y="396" width="28" height="12" rx="2" fill="transparent" stroke="rgba(198,241,157,0.50)" stroke-width="0.8"/>
+        <text x="1022" y="405" fill="#c6f19d" font-size="8" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+        <text x="1120" y="444" fill="#ffffff" font-size="16" font-weight="600" font-family="'Funnel Sans', system-ui, sans-serif" text-anchor="middle">PostgreSQL 16</text>
+        <text x="1120" y="464" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle">Render Managed · 8 tables</text>
+
+        <!-- OpenRouter (external) -->
+        <rect x="680" y="544" width="240" height="96" rx="6" fill="#0f1f10"/>
+        <rect x="680" y="544" width="240" height="96" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.30)" stroke-width="1"/>
+        <rect x="688" y="556" width="28" height="12" rx="2" fill="transparent" stroke="rgba(255,255,255,0.25)" stroke-width="0.8"/>
+        <text x="702" y="565" fill="#8fa38f" font-size="8" font-family="'DM Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AI</text>
+        <text x="800" y="604" fill="#ffffff" font-size="16" font-weight="600" font-family="'Funnel Sans', system-ui, sans-serif" text-anchor="middle">OpenRouter</text>
+        <text x="800" y="624" fill="#b8c6b8" font-size="12" font-family="'DM Mono', monospace" text-anchor="middle">free models only</text>
+
+        <!-- legend (bottom strip) -->
+        <line x1="40" y1="660" x2="1240" y2="660" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+        <text x="40" y="693" fill="#8fa38f" font-size="8" font-family="'DM Mono', monospace" font-weight="500" letter-spacing="0.18em">LEGEND</text>
+        <rect x="140" y="684" width="16" height="12" rx="2" fill="rgba(198,241,157,0.10)" stroke="#c6f19d" stroke-width="1"/>
+        <text x="164" y="694" fill="#b8c6b8" font-size="11" font-family="'Funnel Sans', system-ui, sans-serif">Focal (API &amp; DB)</text>
+        <rect x="268" y="684" width="16" height="12" rx="2" fill="rgba(184,198,184,0.10)" stroke="#8fa38f" stroke-width="1"/>
+        <text x="292" y="694" fill="#b8c6b8" font-size="11" font-family="'Funnel Sans', system-ui, sans-serif">Client</text>
+        <rect x="360" y="684" width="16" height="12" rx="2" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.30)" stroke-width="1"/>
+        <text x="384" y="694" fill="#b8c6b8" font-size="11" font-family="'Funnel Sans', system-ui, sans-serif">External</text>
+        <rect x="460" y="684" width="16" height="12" rx="2" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="484" y="694" fill="#b8c6b8" font-size="11" font-family="'Funnel Sans', system-ui, sans-serif">Optional</text>
+        <line x1="568" y1="690" x2="592" y2="690" stroke="#b8c6b8" stroke-width="1.2"/>
+        <text x="600" y="694" fill="#b8c6b8" font-size="11" font-family="'Funnel Sans', system-ui, sans-serif">Internal flow</text>
+        <line x1="708" y1="690" x2="732" y2="690" stroke="#8ab4ff" stroke-width="1.4"/>
+        <text x="740" y="694" fill="#b8c6b8" font-size="11" font-family="'Funnel Sans', system-ui, sans-serif">HTTP / API call</text>
+        <line x1="840" y1="690" x2="864" y2="690" stroke="#b8c6b8" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="872" y="694" fill="#b8c6b8" font-size="11" font-family="'Funnel Sans', system-ui, sans-serif">Embedded fallback</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

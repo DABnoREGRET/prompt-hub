@@ -102,7 +102,7 @@ npm run dev
 
 ## Documentation & Release Artifacts
 
-- [Changelog (`v1.0.0` – `v1.0.1`)](./CHANGELOG.md)
+- [Changelog (`v1.0.0` – `v1.1.0`)](./CHANGELOG.md)
 - [Presentation Deck (`docs/PromptHub-Presentation.pptx`)](./docs/PromptHub-Presentation.pptx) & [Speaker Notes](./docs/PRESENTATION_NOTES.md)
 - [Capability Map](./CAPABILITY_MAP.md)
 - [V1 Technical Specification](./SPEC.md)

@@ -132,7 +132,7 @@ npm run dev
 
 ### Documentation & Release Artifacts
 
-- [Changelog (`v1.0.0` – `v1.0.1`)](./CHANGELOG.md)
+- [Changelog (`v1.0.0` – `v1.1.0`)](./CHANGELOG.md)
 - [Presentation Deck (`docs/PromptHub-Presentation.pptx`)](./docs/PromptHub-Presentation.pptx) & [Speaker Notes](./docs/PRESENTATION_NOTES.md)
 - [Capability Map](./CAPABILITY_MAP.md)
 - [V1 Technical Specification](./SPEC.md)
@@ -256,7 +256,7 @@ prompt-hub/
 │   └── decisions/                     # Architecture Decision Records (ADR-001..005)
 ├── .dockerignore                      # Excludes node_modules, dist, .env, local artifacts
 ├── .env.example                       # Template environment variables (no real secrets)
-├── CHANGELOG.md                       # Release history (v1.0.0, v1.0.1)
+├── CHANGELOG.md                       # Release history (v1.0.0, v1.0.1, v1.1.0)
 ├── CAPABILITY_MAP.md                  # Module ownership and dependency graph
 ├── Dockerfile                         # Multi-stage non-root Node 22 Alpine API image
 ├── FUNCTIONAL_SPECIFICATION.md        # Use cases, RBAC matrix, validation, UI states
@@ -1021,7 +1021,7 @@ Because the static SPA is hosted on `github.io` and the API runs on `onrender.co
 
 # Presentation Notes
 
-## Presentation Outline & Speaker Notes — Prompt Hub (`v1.0.1`)
+## Presentation Outline & Speaker Notes — Prompt Hub (`v1.1.0`)
 
 Target deliverable: 5-slide presentation deck ([`docs/PromptHub-Presentation.pptx`](./PromptHub-Presentation.pptx)) plus individual walkthrough notes for live demonstration.
 
@@ -1031,28 +1031,29 @@ Target deliverable: 5-slide presentation deck ([`docs/PromptHub-Presentation.ppt
 
 ### 5-Slide Deck Structure
 
-1. **Slide 1 — Prompt Hub: Code Snippets, AI Prompts & `SKILL.md` Vault**
-   - Product tagline: *Store, categorize, preview, test, and share reusable code snippets, parameterized `{{variable}}` prompts, portable `SKILL.md` blueprints, and curated AI harness plugins.*
+1. **Slide 1 — Prompt Hub: Code Snippets, AI Prompts & `SKILL.md` Vault** (`v1.1.0`)
+   - Product tagline: *Store, categorize, preview, test, and share reusable code snippets, parameterized `{{variable}}` prompts, portable `SKILL.md` blueprints, and curated AI harness plugins — now with entry comments, author search, and custom languages.*
    - Team roster & roles:
      - **Dabber** (`@DABnoREGRET`) — Project Manager & Full-Stack Tech Lead
      - **Son Pham** (`@SonPham15`) — Backend Auth, RBAC, Taxonomy, Curated Skills API & OWASP Top 10 Security
      - **Nguyễn Phan Anh** (`@phanh1475`) — Frontend UI Overhaul, Discovery, Structured Previewer, Bookmarks & Admin UI
-2. **Slide 2 — Work Division & Git Collaboration Workflow**
-   - Feature-branch workflow (`feature/*` / `hotfix/*` / `security/*` → `dev` staging → `main`), 22 PRs across 3 real GitHub accounts, cross-member reviews, and automated GitHub Actions CI + GitHub Pages deploy.
-   - Incremental TDD quality bar: **76 automated Vitest tests** (`20` files: 27 client RTL + 49 server Supertest), strict TypeScript checks, Zod boundary validation, and full OWASP Top 10 verification.
-3. **Slide 3 — Core Features, Structured Previewer & RBAC**
-   - 3 vault entry types (`SNIPPET`, `PROMPT`, `SKILL`), YAML frontmatter manifest card, line/token telemetry, `Formatted Preview` / `Raw Source` modes, and Explore **Quick Preview** modal.
-   - Single-box Email-or-Username login, Dedicated Curated Skill Detail pages (`/skills/:slug`), `/bookmarks`, and Guest / User / Admin RBAC matrix.
-4. **Slide 4 — Technical Architecture, Database ERD & Docker / Cloud Deployment**
-   - Cloud Stack: React 19 + Vite + Tailwind (`HashRouter`) on **GitHub Pages**; Node 22 + Express + TypeScript on **Render Web Service**; PostgreSQL 16 (7 normalized tables including `curated_skills` + embedded `PGlite` fallback).
-   - Docker Stack: Multi-stage Node 22 Alpine API `Dockerfile`, multi-stage Nginx `client/Dockerfile` (`/api/` reverse proxy + CSP), and `docker-compose.yml` (`postgres:16-alpine` + `api` + `web`).
+2. **Slide 2 — Git Flow, PR Reviews & Incremental TDD**
+   - Feature-branch workflow (`feature/*` / `hotfix/*` / `security/*` → `dev` staging → `main` release; the `prod` branch was retired), **30 PRs** across 3 real GitHub accounts, cross-member reviews, GitHub Actions CI, and the new Release workflow that auto-publishes `vX.Y.Z` from the top `CHANGELOG.md` section.
+   - Incremental TDD quality bar: **100 automated tests in 28 files** (58 server Supertest + 42 client RTL), strict TypeScript checks, Zod boundary validation, OWASP Top 10 suite, and axe-core accessibility regression tests.
+3. **Slide 3 — Entry Comments, Author Search, Previewer & RBAC**
+   - 3 vault entry types (`SNIPPET`, `PROMPT`, `SKILL`), entry **comment section** (public read / authenticated post, 1–2000 chars), Explore search that also matches **author username**, and the **Custom language** option on the entry form.
+   - YAML frontmatter manifest card, line/token telemetry, `Formatted Preview` / `Raw Source` modes, Explore **Quick Preview** modal, and the `{{variable}}` Prompt Playground.
+   - Single-box Email-or-Username login with **persistent sessions** + `/account` settings page, **dockable AI Assistant** panel, and the Guest / User / Admin RBAC matrix.
+4. **Slide 4 — Full-Stack Architecture & Deployment** (full-bleed diagram)
+   - The slide is the generated architecture diagram ([`assets/prompt-hub-architecture.html`](./assets/prompt-hub-architecture.html) → `assets/prompt-hub-architecture.png`): Browser → GitHub Pages (static SPA) → REST + JWT → Express API on Render → PostgreSQL 16 (Render Managed, 8 tables) with the embedded PGlite fallback and OpenRouter free-only AI calls; live URLs are printed under the diagram title.
+   - Speaker backup — Docker stack (no longer on the slide): multi-stage Node 22 Alpine API `Dockerfile`, multi-stage Nginx `client/Dockerfile` (`/api/` reverse proxy + CSP), and `docker-compose.yml` (`postgres:16-alpine` + `api` + `web`).
 5. **Slide 5 — Live Demo Walkthrough & OpenRouter Free AI Vault Assistant**
-   - End-to-end live walkthrough script + AI Vault Assistant (`explain`, `improve`, `suggest-tags` powered by **OpenRouter free-only models** `openrouter/free` / `*:free` with deterministic offline fallback).
+   - End-to-end live walkthrough script: Quick Preview, **author search + comments**, frontmatter/Playground interpolation, **Custom language** entry creation, `/account` settings, **dockable AI Assistant** (`explain`, `improve`, `suggest-tags` powered by **OpenRouter free-only models** `openrouter/free` / `*:free` with deterministic offline fallback), and the Admin telemetry console.
 
 ### Individual Member Demo & Speaking Breakdown
 
 #### 1. Dabber (`@DABnoREGRET`) — Lead Walkthrough (~3 min)
-- Present system architecture (GitHub Pages ↔ Render API ↔ PostgreSQL + Docker Compose stack), 7-table database ERD, and repo PR workflow.
+- Present system architecture (GitHub Pages ↔ Render API ↔ PostgreSQL + Docker Compose stack) using the slide-4 diagram, the 8-table database schema (migrations `001`–`003`), and the `dev` → `main` release workflow.
 - Demonstrate creating a parameterized `PROMPT` or `SKILL` entry with `{{variables}}`, running the **AI Vault Assistant** (showing live **OpenRouter Free AI** results), and testing live interpolation in the **Prompt Playground**.
 
 #### 2. Son Pham (`@SonPham15`) — Auth, RBAC, Curated Skills API & OWASP Top 10 Hardening (~2 min)
@@ -1060,8 +1061,8 @@ Target deliverable: 5-slide presentation deck ([`docs/PromptHub-Presentation.ppt
 - Highlight [OWASP_TOP_10.md](./OWASP_TOP_10.md): strict `helmet` CSP, `X-Frame-Options: DENY`, `X-Request-Id`, `Cache-Control: no-store`, scoped rate limiters, and redacted security audit logging.
 
 #### 3. Nguyễn Phan Anh (`@phanh1475`) — Studio UI, Structured Previewer, Curated Skills & Bookmarks (~2 min)
-- Walk through Dark/Light studio theme toggle, Explore search/filter/sort, **Quick Preview** modal, and `/entries/:id` YAML frontmatter manifest + `Formatted Preview` / `Raw Source` toggle.
-- Demonstrate `/skills` → `/skills/:slug` detail page (`Copy Install`, `Copy SKILL.md`, `Download SKILL.md`), `/bookmarks` live removal, and `/admin` Platform Telemetry, Topics, and Workspace Account Moderation console.
+- Walk through Dark/Light studio theme toggle, Explore search/filter/sort (type an **author username** to filter by author), **Quick Preview** modal, and `/entries/:id` YAML frontmatter manifest + `Formatted Preview` / `Raw Source` toggle.
+- Demonstrate the entry **comment section** (post a comment signed in; guest sees the sign-in CTA), the **Custom language** option on `/new`, `/skills` → `/skills/:slug` detail page (`Copy Install`, `Copy SKILL.md`, `Download SKILL.md`), `/bookmarks` live removal, persistent login + `/account` settings, the **dockable AI Assistant** panel, and `/admin` Platform Telemetry, Topics, and Workspace Account Moderation console.
 
 ---
 
