@@ -38,7 +38,7 @@ npm run dev
 # Run full containerized stack (PostgreSQL 16 + API + Nginx frontend on :8080)
 docker compose up --build
 
-# Run workspace unit and integration tests (20 files, 76 tests)
+# Run workspace unit and integration tests (28 files, 100 tests)
 npm test
 
 # Lint and typecheck both client and server
@@ -71,25 +71,25 @@ prompt-hub/
 │   ├── nginx.conf                     # SPA routing, /api/ reverse proxy, CSP & headers
 │   ├── src/
 │   │   ├── api/                       # Typed fetch client + auth/entries/curatedSkills/admin/ai APIs
-│   │   ├── components/                # Layout, StatusState, EntryPreviewCard, EntryContentPreview, PromptPlayground, AiAssistantPanel
+│   │   ├── components/                # Layout, StatusState, EntryPreviewCard, EntryContentPreview, EntryComments, PromptPlayground, AiAssistantPanel
 │   │   ├── context/                   # AuthContext, ThemeContext (dark/light), ToastContext
 │   │   ├── hooks/                     # Custom hooks (useDebouncedValue)
 │   │   ├── pages/                     # Explore, EntryDetail, EntryForm, MyVault, Bookmarks, CuratedSkills, CuratedSkillDetail, Admin, Auth
 │   │   ├── types/                     # Shared frontend TypeScript contracts
 │   │   └── validation/                # Client-side Zod schemas (email-or-username login, register, entry)
-│   └── tests/                         # 9 Vitest + React Testing Library specs (27 tests)
+│   └── tests/                         # 13 Vitest + React Testing Library specs (42 tests)
 ├── server/                            # Node.js + Express + TypeScript REST API
 │   ├── src/
 │   │   ├── config/                    # Env parsing & fail-fast assertProductionSecrets
 │   │   ├── controllers/               # HTTP request/response handlers
-│   │   ├── db/                        # pg/PGlite pool adapter, SQL migrations (001, 002), seed.ts
+│   │   ├── db/                        # pg/PGlite pool adapter, SQL migrations (001–003), seed.ts
 │   │   ├── middlewares/               # auth, requireRole, zod validate, scoped rateLimiters, errorHandler
-│   │   ├── models/                    # Parameterized SQL repositories (users, categories, tags, entries, curated_skills)
+│   │   ├── models/                    # Parameterized SQL repositories (users, categories, tags, entries, comments, curated_skills)
 │   │   ├── routes/                    # Express route definitions (/health, /auth, /categories, /tags, /entries, /bookmarks, /ai, /curated-skills, /admin)
 │   │   ├── services/                  # Business logic & OpenRouter free-only AI integration
 │   │   ├── utils/                     # Password hashing, HS256 JWT helpers, securityLogger, urlSecurity (SSRF), slugify, AppError
 │   │   └── validators/                # Zod boundary schemas for every endpoint
-│   └── tests/                         # 11 Vitest + Supertest specs (49 tests, incl. OWASP Top 10 & Docker config)
+│   └── tests/                         # 15 Vitest + Supertest specs (58 tests, incl. OWASP Top 10 & Docker config)
 ├── docs/
 │   ├── DATABASE_SCHEMA.md             # 7-table ERD, DDL summary, indexes, seed inventory
 │   ├── OWASP_TOP_10.md                # OWASP Top 10 (2021) & LLM Top 10 (2025) compliance matrix
@@ -145,14 +145,15 @@ Route pages manage async states (`loading`, `empty`, `error`, `success`); leaf c
 
 ## Testing Strategy
 
-- **Backend Integration & Security (`server/tests/`, 11 files / 49 tests)**: Vitest + Supertest against in-memory `@electric-sql/pglite`:
+- **Backend Integration & Security (`server/tests/`, 15 files / 58 tests)**: Vitest + Supertest against in-memory `@electric-sql/pglite`:
   - Auth flows (`register`, duplicate email/username `409`, `login` by email OR username, bcrypt hash check, timing-equalized `401`, `/me` token guard, deactivated user `403`).
   - RBAC & Ownership (`403` on non-owner mutations, `403` on non-admin routes, `SELF_DEACTIVATION_FORBIDDEN` `400`).
-  - Entries (`SNIPPET`, `PROMPT`, `SKILL`) CRUD, search (`q`), filters, sort, pagination, bookmarks, categories, tags, and Curated Harness Skills (`/api/curated-skills` & `/api/curated-skills/:slugOrId`).
+  - Entries (`SNIPPET`, `PROMPT`, `SKILL`) CRUD, search (`q`, incl. author-username matching), filters, sort, pagination, bookmarks, categories, tags, and Curated Harness Skills (`/api/curated-skills` & `/api/curated-skills/:slugOrId`).
+  - Comments (`comments.test.ts`: public list, authenticated trimmed create, `422` blank, `404` missing entry, `401` unauthenticated create, `403` private-entry access), author search (`entry-search-author.test.ts`), and custom language (`entry-custom-language.test.ts`).
   - AI Assistant (`openrouter/free` & `*:free` enforcement, JSON fence extraction, null-field resilience, deterministic heuristic fallback).
   - OWASP Top 10 verification (`owasp-top10.test.ts`: strict CSP, `X-Frame-Options: DENY`, `X-Request-Id`, `Cache-Control: no-store`, HS256 pinning rejecting `alg: none`, fail-fast `assertProductionSecrets`, AI rate limiter, redacted audit logging, SSRF URL blocking).
   - Container config verification (`docker-config.test.ts`).
-- **Frontend Component Tests (`client/tests/`, 9 files / 27 tests)**: Vitest + React Testing Library covering email/username login, form validation, Explore search/filter/sort/URL sync, Quick Preview modal, `EntryContentPreview` YAML frontmatter & Raw Source toggle, `PromptPlayground`, `CuratedSkillDetailPage`, `BookmarksPage`, `AiAssistantPanel`, dark/light theme toggle, and `/admin` console.
+- **Frontend Component Tests (`client/tests/`, 13 files / 42 tests)**: Vitest + React Testing Library covering email/username login, form validation (incl. custom language), Explore search/filter/sort/URL sync, Quick Preview modal, `EntryContentPreview` YAML frontmatter & Raw Source toggle, `EntryComments`, `PromptPlayground`, `CuratedSkillDetailPage`, `BookmarksPage`, `AiAssistantPanel`, dark/light theme toggle, and `/admin` console.
 
 ## Boundaries
 

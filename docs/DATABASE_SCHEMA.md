@@ -1,6 +1,6 @@
 # Database Schema & ERD — Prompt Hub
 
-Reference spec: [SPEC.md](../SPEC.md) | Migrations: `server/src/db/migrations/001_init.sql`, `002_skills_and_curated_catalog.sql`
+Reference spec: [SPEC.md](../SPEC.md) | Migrations: `server/src/db/migrations/001_init.sql`, `002_skills_and_curated_catalog.sql`, `003_comments.sql`
 
 ## Entity-Relationship Diagram
 
@@ -13,6 +13,8 @@ erDiagram
   tags ||--o{ entry_tags : tags
   users ||--o{ bookmarks : saves
   entries ||--o{ bookmarks : saved_in
+  users ||--o{ comments : writes
+  entries ||--o{ comments : has
 
   users {
     serial id PK
@@ -60,6 +62,15 @@ erDiagram
     int user_id PK,FK
     int entry_id PK,FK
     timestamptz created_at
+  }
+
+  comments {
+    serial id PK
+    int entry_id FK
+    int author_id FK
+    text content
+    timestamptz created_at
+    timestamptz updated_at
   }
 
   curated_skills {
@@ -138,7 +149,19 @@ Normalized M:N join table tracking saved entries per user. Popularity counts are
 - `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
 - `PRIMARY KEY (user_id, entry_id)`
 
-### 7. `curated_skills` (`002_skills_and_curated_catalog.sql`)
+### 7. `comments` (`003_comments.sql`)
+User comments on entries. Listing is public for `PUBLIC` entries; `PRIVATE` entries restrict reads/writes to the author and admins at the service layer (no separate ACL column). Deleting an entry or user cascades to their comments.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `SERIAL` | `PRIMARY KEY` | Comment ID |
+| `entry_id` | `INTEGER` | `NOT NULL REFERENCES entries(id) ON DELETE CASCADE` | Parent entry |
+| `author_id` | `INTEGER` | `NOT NULL REFERENCES users(id) ON DELETE CASCADE` | Comment author |
+| `content` | `TEXT` | `NOT NULL` | Trimmed body, 1–2000 chars enforced by Zod |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Posted timestamp |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Reserved for future edits |
+
+### 8. `curated_skills` (`002_skills_and_curated_catalog.sql`)
 Admin-curated directory of verified AI coding harness skills, MCP plugins, external repository/docs links, CLI install commands, and starter `SKILL.md` payloads served at `/api/curated-skills` and `/api/curated-skills/:slugOrId`.
 
 | Column | Type | Constraints | Notes |
@@ -166,6 +189,8 @@ Admin-curated directory of verified AI coding harness skills, MCP plugins, exter
 - `idx_entries_category` on `entries(category_id)` and `idx_entries_type` on `entries(entry_type)` — accelerates filtered discovery.
 - `idx_entry_tags_tag` on `entry_tags(tag_id)` — accelerates tag-filtered lookups.
 - `idx_bookmarks_entry` on `bookmarks(entry_id)` — accelerates bookmark count aggregations for `sortBy=popular`.
+- `idx_comments_entry_created` on `comments(entry_id, created_at DESC)` — accelerates per-entry comment listing.
+- `idx_comments_author` on `comments(author_id)` — accelerates per-user comment lookups.
 - `idx_curated_skills_harness` on `curated_skills(harness)` and `idx_curated_skills_featured` on `curated_skills(is_featured DESC, id ASC)` — accelerates `/skills` directory queries.
 
 ## Seed Data Inventory (`server/src/db/seed.ts`)

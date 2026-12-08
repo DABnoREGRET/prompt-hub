@@ -10,6 +10,9 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 
 ## Features
 
+- **Entry Comments**: Public comment section on every entry detail page (`GET/POST /api/entries/:id/comments`) — guests can read comments on public entries, signed-in users can post (1–2000 chars), private-entry comments stay restricted to the author/admin.
+- **Author Search**: Explore search (`q`) matches entry title, description, content, tags **and author username** — type an author's username to surface all posts by that author (case-insensitive).
+- **Custom Language on Entry Form**: The `Language` dropdown includes a `Custom language...` option with a free-text field, so entries are not limited to the predefined language list.
 - **Dark & Light Studio Themes**: Dual evening dark (`#0f1f10` + `#c6f19d` accent) and crisp light studio grades powered by `Funnel Display`, `Funnel Sans`, and `DM Mono` with persisted preference.
 - **Structured Prompt & `SKILL.md` Previewer**: Automatic YAML frontmatter manifest rendering, highlighted `{{variable}}` chips, line/token telemetry, `Formatted Preview` vs line-numbered `Raw Source` modes, and instant **Quick Preview** modal on Explore cards.
 - **Curated AI Harness Skills Directory (`/skills` & `/skills/:slug`)**: Public catalog and dedicated skill detail pages maintained by Admins via `/admin`, featuring popular MCP plugins and agent skill repositories, CLI install commands, documentation links, and `SKILL.md` starters.
@@ -25,7 +28,7 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 | **Backend** | Node.js 22, Express, TypeScript, Zod, `bcryptjs`, `jsonwebtoken`, `helmet`, `express-rate-limit` | Render Web Service / Node Docker |
 | **AI Provider** | OpenRouter (`openrouter/free` & `*:free` only), optional Gemini fallback, offline heuristic | OpenRouter API |
 | **Database** | PostgreSQL 16 (`pg` in prod/Docker; `@electric-sql/pglite` locally) | Render PostgreSQL / Postgres Docker |
-| **Testing & CI** | Vitest, Supertest, React Testing Library (20 test files, 76 tests), GitHub Actions | GitHub Actions |
+| **Testing & CI** | Vitest, Supertest, React Testing Library (28 test files, 100 tests), GitHub Actions | GitHub Actions |
 
 ## Quick Start (Docker Compose — Full Stack)
 
@@ -89,9 +92,9 @@ npm run dev
 | Command | Description |
 |---|---|
 | `npm run dev` | Run client and server concurrently in watch mode |
-| `npm run db:migrate` | Apply PostgreSQL schema migrations (`001`, `002`) |
+| `npm run db:migrate` | Apply PostgreSQL schema migrations (`001`–`003`) |
 | `npm run db:seed` | Seed demo users, categories, tags, entries, and curated harness skills |
-| `npm test` | Run backend integration tests (49) and frontend component tests (27) |
+| `npm test` | Run backend integration tests (58) and frontend component tests (42) |
 | `npm run lint` | Lint client and server codebases |
 | `npm run typecheck` | Run TypeScript type checking across workspaces |
 | `npm run build` | Build production bundles for client and server |
