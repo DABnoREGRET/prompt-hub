@@ -657,7 +657,7 @@ curl -s http://localhost:8080/api/health
 2. In GitHub Repository **Settings → Secrets and variables → Actions → Variables**, configure:
    - `VITE_API_BASE_URL` = `https://prompthub-api-dev.onrender.com/api`
 3. In **Settings → Pages**, set **Source** to **GitHub Actions**.
-4. Pushing to `dev`, `prod`, or `main` triggers `.github/workflows/deploy-pages.yml`, publishing live to `https://dabnoregret.github.io/prompt-hub/`.
+4. Pushing to `dev` or `main` triggers `.github/workflows/deploy-pages.yml`, publishing live to `https://dabnoregret.github.io/prompt-hub/`.
 
 ---
 
@@ -1037,7 +1037,7 @@ Target deliverable: 5-slide presentation deck ([`docs/PromptHub-Presentation.ppt
      - **Son Pham** (`@SonPham15`) — Backend Auth, RBAC, Taxonomy, Curated Skills API & OWASP Top 10 Security
      - **Nguyễn Phan Anh** (`@phanh1475`) — Frontend UI Overhaul, Discovery, Structured Previewer, Bookmarks & Admin UI
 2. **Slide 2 — Work Division & Git Collaboration Workflow**
-   - Feature-branch workflow (`feature/*` / `hotfix/*` / `security/*` → `dev` staging → `prod` & `main`), 22 PRs across 3 real GitHub accounts, cross-member reviews, and automated GitHub Actions CI + GitHub Pages deploy.
+   - Feature-branch workflow (`feature/*` / `hotfix/*` / `security/*` → `dev` staging → `main`), 22 PRs across 3 real GitHub accounts, cross-member reviews, and automated GitHub Actions CI + GitHub Pages deploy.
    - Incremental TDD quality bar: **76 automated Vitest tests** (`20` files: 27 client RTL + 49 server Supertest), strict TypeScript checks, Zod boundary validation, and full OWASP Top 10 verification.
 3. **Slide 3 — Core Features, Structured Previewer & RBAC**
    - 3 vault entry types (`SNIPPET`, `PROMPT`, `SKILL`), YAML frontmatter manifest card, line/token telemetry, `Formatted Preview` / `Raw Source` modes, and Explore **Quick Preview** modal.

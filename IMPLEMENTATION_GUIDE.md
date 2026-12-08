@@ -91,4 +91,4 @@ curl -s http://localhost:8080/api/health
 2. In GitHub Repository **Settings → Secrets and variables → Actions → Variables**, configure:
    - `VITE_API_BASE_URL` = `https://prompthub-api-dev.onrender.com/api`
 3. In **Settings → Pages**, set **Source** to **GitHub Actions**.
-4. Pushing to `dev`, `prod`, or `main` triggers `.github/workflows/deploy-pages.yml`, publishing live to `https://dabnoregret.github.io/prompt-hub/`.
+4. Pushing to `dev` or `main` triggers `.github/workflows/deploy-pages.yml`, publishing live to `https://dabnoregret.github.io/prompt-hub/`.

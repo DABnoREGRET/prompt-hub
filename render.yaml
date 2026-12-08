@@ -11,7 +11,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: prod
+    branch: main
     buildCommand: npm install --include=dev && npm run build --workspace=server
     startCommand: npm run start --workspace=server
     healthCheckPath: /api/health
