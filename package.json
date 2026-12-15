@@ -1,6 +1,6 @@
 {
   "name": "prompt-hub",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "description": "Prompt Hub — Collaborative AI Prompt & Code Snippet Vault",
   "workspaces": [
@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "npm run dev --workspaces --if-present",
     "dev:server": "npm run dev --workspace=server",
+    "dev:worker": "npm run worker:dev --workspace=server",
     "dev:client": "npm run dev --workspace=client",
+    "deploy:worker": "npm run worker:deploy --workspace=server",
     "db:migrate": "npm run db:migrate --workspace=server",
     "db:seed": "npm run db:seed --workspace=server",
     "build": "npm run build --workspaces --if-present",

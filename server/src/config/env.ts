@@ -3,22 +3,47 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename = import.meta.url ? fileURLToPath(import.meta.url) : '';
+const __dirname = __filename ? path.dirname(__filename) : '';
 
 const candidateEnvPaths = [
-  path.resolve(process.cwd(), '.env'),
-  path.resolve(__dirname, '../../../.env'),
+  ...(typeof process !== 'undefined' && typeof process.cwd === 'function'
+    ? [path.resolve(process.cwd(), '.env')]
+    : []),
+  ...(__dirname ? [path.resolve(__dirname, '../../../.env')] : []),
 ];
 
-for (const envPath of candidateEnvPaths) {
-  if (fs.existsSync(envPath)) {
-    dotenv.config({ path: envPath });
-    break;
+try {
+  for (const envPath of candidateEnvPaths) {
+    if (fs.existsSync(envPath)) {
+      dotenv.config({ path: envPath });
+      break;
+    }
   }
+} catch {
+  // Ignore filesystem access errors in serverless runtimes without local .env files
 }
 
 export const DEV_DEFAULT_JWT_SECRET = 'dev-only-change-me-in-production-32-chars';
+
+let workerEnvBindings: Record<string, unknown> | null = null;
+
+/** Registers Cloudflare Worker environment bindings for dynamic runtime resolution. */
+export function setWorkerEnv(bindings: Record<string, unknown> | null): void {
+  workerEnvBindings = bindings;
+}
+
+export function isWorkerRuntime(): boolean {
+  return workerEnvBindings !== null;
+}
+
+function readEnvVar(key: string): string | undefined {
+  const bound = workerEnvBindings?.[key];
+  if (typeof bound === 'string') {
+    return bound;
+  }
+  return process.env[key];
+}
 
 function parseOrigins(raw: string): string[] {
   return raw
@@ -27,29 +52,61 @@ function parseOrigins(raw: string): string[] {
     .filter(Boolean);
 }
 
-const isTestEnv =
-  process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
+function isTestEnv(): boolean {
+  return readEnvVar('NODE_ENV') === 'test' || Boolean(process.env.VITEST);
+}
 
 export const env = {
-  PORT: Number(process.env.PORT) || 4000,
-  NODE_ENV: process.env.NODE_ENV || 'development',
-  USE_PGLITE: process.env.USE_PGLITE !== 'false',
-  PGLITE_DATA_DIR: process.env.PGLITE_DATA_DIR || './data/pglite',
-  DATABASE_URL:
-    process.env.DATABASE_URL ||
-    'postgresql://postgres:postgres@localhost:5432/prompthub',
-  JWT_SECRET: process.env.JWT_SECRET || DEV_DEFAULT_JWT_SECRET,
-  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
-  JWT_REMEMBER_EXPIRES_IN: process.env.JWT_REMEMBER_EXPIRES_IN || '30d',
-  JWT_SESSION_EXPIRES_IN: process.env.JWT_SESSION_EXPIRES_IN || '12h',
-  CORS_ORIGINS: parseOrigins(
-    process.env.CORS_ORIGIN || 'http://localhost:5173',
-  ),
-  OPENROUTER_API_KEY: isTestEnv ? '' : process.env.OPENROUTER_API_KEY || '',
-  OPENROUTER_MODEL: process.env.OPENROUTER_MODEL || 'openrouter/free',
-  GEMINI_API_KEY: isTestEnv ? '' : process.env.GEMINI_API_KEY || '',
-  AUTO_MIGRATE: process.env.AUTO_MIGRATE !== 'false',
-  AUTO_SEED: process.env.AUTO_SEED === 'true',
+  get PORT(): number {
+    return Number(readEnvVar('PORT')) || 4000;
+  },
+  get NODE_ENV(): string {
+    return readEnvVar('NODE_ENV') || 'development';
+  },
+  get USE_PGLITE(): boolean {
+    return readEnvVar('USE_PGLITE') !== 'false';
+  },
+  get PGLITE_DATA_DIR(): string {
+    return readEnvVar('PGLITE_DATA_DIR') || './data/pglite';
+  },
+  get DATABASE_URL(): string {
+    return (
+      readEnvVar('DATABASE_URL') ||
+      'postgresql://postgres:postgres@localhost:5432/prompthub'
+    );
+  },
+  get JWT_SECRET(): string {
+    return readEnvVar('JWT_SECRET') || DEV_DEFAULT_JWT_SECRET;
+  },
+  get JWT_EXPIRES_IN(): string {
+    return readEnvVar('JWT_EXPIRES_IN') || '7d';
+  },
+  get JWT_REMEMBER_EXPIRES_IN(): string {
+    return readEnvVar('JWT_REMEMBER_EXPIRES_IN') || '30d';
+  },
+  get JWT_SESSION_EXPIRES_IN(): string {
+    return readEnvVar('JWT_SESSION_EXPIRES_IN') || '12h';
+  },
+  get CORS_ORIGINS(): string[] {
+    return parseOrigins(
+      readEnvVar('CORS_ORIGIN') || 'http://localhost:5173',
+    );
+  },
+  get OPENROUTER_API_KEY(): string {
+    return isTestEnv() ? '' : readEnvVar('OPENROUTER_API_KEY') || '';
+  },
+  get OPENROUTER_MODEL(): string {
+    return readEnvVar('OPENROUTER_MODEL') || 'openrouter/free';
+  },
+  get GEMINI_API_KEY(): string {
+    return isTestEnv() ? '' : readEnvVar('GEMINI_API_KEY') || '';
+  },
+  get AUTO_MIGRATE(): boolean {
+    return readEnvVar('AUTO_MIGRATE') !== 'false';
+  },
+  get AUTO_SEED(): boolean {
+    return readEnvVar('AUTO_SEED') === 'true';
+  },
 };
 
 /** Fail-fast check ensuring production never boots with a weak or default JWT_SECRET (OWASP A02/A05). */

@@ -16,7 +16,7 @@ flowchart LR
 
 ### Live Endpoints
 - **GitHub Pages Frontend:** `https://dabnoregret.github.io/prompt-hub/`
-- **Render Backend API:** `https://prompthub-api-dev.onrender.com/api`
+- **Cloudflare Workers Backend API:** `https://prompthub-api.ketoanport2.workers.dev/api`
 
 ### Cross-Origin Authentication Design
 Because GitHub Pages (`https://<owner>.github.io`) and Render (`https://<service>.onrender.com`) reside on different sites, third-party cookies are blocked by modern browsers. Prompt Hub uses stateless HS256-pinned `Authorization: Bearer <jwt>` headers with explicit CORS origin whitelisting (`CORS_ORIGIN`) and `Cache-Control: no-store` on auth/admin responses — see [ADR-003](./docs/decisions/ADR-003-jwt-auth-and-rbac.md).
@@ -66,9 +66,18 @@ docker compose ps
 curl -s http://localhost:8080/api/health
 ```
 
-## 5. Cloud Deployment Guide: GitHub Pages + Render
+## 5. Cloud Deployment Guide: GitHub Pages + Cloudflare Workers (or Render)
 
-### A. Backend & Database on Render
+### A. Backend on Cloudflare Workers + D1 (`prompthub-db`)
+1. Provision D1 (`npx wrangler d1 create prompthub-db`) and bind `DB` in [`server/wrangler.toml`](./server/wrangler.toml) (or switch to PostgreSQL via `[[hyperdrive]]`).
+2. Set Worker secrets in Cloudflare (`npx wrangler secret put <NAME>` inside `server/`):
+   - `JWT_SECRET` (random 32+ char secret; validated by `assertProductionSecrets`)
+   - `OPENROUTER_API_KEY` (optional; enables live OpenRouter free-only models)
+   - `GEMINI_API_KEY` (optional secondary fallback)
+3. Deploy with `npm run deploy:worker` (or configure `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secrets for `.github/workflows/deploy-worker.yml`). Live URL: `https://prompthub-api.ketoanport2.workers.dev/api`.
+4. Ensure GitHub Repository Variable `VITE_API_BASE_URL` is set to `https://prompthub-api.ketoanport2.workers.dev/api` and `CORS_ORIGIN` in `server/wrangler.toml` matches `https://dabnoregret.github.io`.
+
+### B. Alternative: Backend & Database on Render
 1. Push repository containing `render.yaml` to GitHub.
 2. In Render Dashboard, create a Blueprint pointing to the repository:
    - Provisions a Managed PostgreSQL database (`prompthub-db-dev`).
@@ -86,10 +95,10 @@ curl -s http://localhost:8080/api/health
    - `OPENROUTER_MODEL=openrouter/free` (enforced to `openrouter/free` or `*:free`)
    - `GEMINI_API_KEY` (optional secondary fallback; leave empty to use OpenRouter or offline heuristic analyzer)
 
-### B. Frontend on GitHub Pages
+### C. Frontend on GitHub Pages
 1. `client/vite.config.ts` sets `base: process.env.VITE_BASE_PATH || '/'` (`'/prompt-hub/'` in GitHub Actions).
 2. In GitHub Repository **Settings → Secrets and variables → Actions → Variables**, configure:
-   - `VITE_API_BASE_URL` = `https://prompthub-api-dev.onrender.com/api`
+   - `VITE_API_BASE_URL` = `https://prompthub-api.ketoanport2.workers.dev/api`
 3. In **Settings → Pages**, set **Source** to **GitHub Actions**.
 4. Pushing to `dev` or `main` triggers `.github/workflows/deploy-pages.yml`, publishing live to `https://dabnoregret.github.io/prompt-hub/`.
 5. Pushing to `main` (including merges from `dev`) triggers `.github/workflows/release.yml`: it reads the newest `## [x.y.z]` section at the top of `CHANGELOG.md`, and if `vx.y.z` has no GitHub Release yet, creates one titled `Prompt Hub vx.y.z` with all CHANGELOG sections newer than the previous release tag plus a `compare` link. Bump `CHANGELOG.md` (and the three `package.json` versions) in the same PR to cut a release.

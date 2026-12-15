@@ -75,7 +75,15 @@ const SORT_SQL: Record<'newest' | 'popular' | 'title', string> = {
 };
 
 export function mapEntryRow(row: EntryRow): EntryItem {
-  const rawTags = Array.isArray(row.tags) ? row.tags : [];
+  const rawTags = Array.isArray(row.tags)
+    ? row.tags
+    : typeof row.tags === 'string' && row.tags && row.tags !== '{}'
+      ? row.tags
+          .replace(/^\{|\}$/g, '')
+          .split(',')
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+      : [];
   return {
     id: Number(row.id),
     title: String(row.title),

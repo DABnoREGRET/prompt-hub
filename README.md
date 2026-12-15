@@ -5,8 +5,8 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 ## Live Deployment
 
 - **Frontend (GitHub Pages):** https://dabnoregret.github.io/prompt-hub/
-- **Backend API (Render Web Service):** https://prompthub-api-dev.onrender.com/api/health
-- **Curated Skills API:** https://prompthub-api-dev.onrender.com/api/curated-skills
+- **Backend API (Cloudflare Workers):** https://prompthub-api.ketoanport2.workers.dev/api/health
+- **Curated Skills API:** https://prompthub-api.ketoanport2.workers.dev/api/curated-skills
 
 ## Features
 
@@ -25,10 +25,10 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 | Layer | Technology | Hosting |
 |---|---|---|
 | **Frontend** | React 19, TypeScript, Vite, Tailwind CSS, React Router (`HashRouter`), Zod | GitHub Pages / Nginx Docker |
-| **Backend** | Node.js 22, Express, TypeScript, Zod, `bcryptjs`, `jsonwebtoken`, `helmet`, `express-rate-limit` | Render Web Service / Node Docker |
+| **Backend** | Node.js 22 / Cloudflare Workers (`nodejs_compat`), Express, TypeScript, Zod, `bcryptjs` / Web Crypto PBKDF2, `jsonwebtoken`, `helmet`, `express-rate-limit` | Cloudflare Workers + D1 / Docker |
 | **AI Provider** | OpenRouter (`openrouter/free` & `*:free` only), optional Gemini fallback, offline heuristic | OpenRouter API |
-| **Database** | PostgreSQL 16 (`pg` in prod/Docker; `@electric-sql/pglite` locally) | Render PostgreSQL / Postgres Docker |
-| **Testing & CI** | Vitest, Supertest, React Testing Library (28 test files, 100 tests), GitHub Actions | GitHub Actions |
+| **Database** | Cloudflare D1 (`prompthub-db` in prod), PostgreSQL 16 (`pg` in Docker; `@electric-sql/pglite` locally) | Cloudflare D1 / Postgres Docker |
+| **Testing & CI** | Vitest, Supertest, React Testing Library (29 test files, 107 tests), GitHub Actions | GitHub Actions |
 
 ## Quick Start (Docker Compose — Full Stack)
 
@@ -102,7 +102,7 @@ npm run dev
 
 ## Documentation & Release Artifacts
 
-- [Changelog (`v1.0.0` – `v1.1.1`)](./CHANGELOG.md)
+- [Changelog (`v1.0.0` – `v1.1.2`)](./CHANGELOG.md)
 - [Presentation Deck (`docs/PromptHub-Presentation.pptx`)](./docs/PromptHub-Presentation.pptx) & [Speaker Notes](./docs/PRESENTATION_NOTES.md)
 - [Capability Map](./CAPABILITY_MAP.md)
 - [V1 Technical Specification](./SPEC.md)

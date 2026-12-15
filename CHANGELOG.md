@@ -2,6 +2,20 @@
 
 All notable changes to **Prompt Hub** are documented in this file.
 
+## [1.1.2] - 2026-12-15
+### Added
+- **Cloudflare Workers + D1 Backend Runtime (`server/src/worker.ts`, `server/wrangler.toml`, `server/src/db/d1.ts`)**: Ported the Express REST API to Cloudflare Workers using `nodejs_compat` and `httpServerHandler` (`cloudflare:node`), backed by Cloudflare D1 (`prompthub-db`, deployed at `https://prompthub-api.ketoanport2.workers.dev`) with optional Hyperdrive/PostgreSQL support (`server/src/workerRuntime.ts`, `runWithRequestDb` via `AsyncLocalStorage`) and automatic cold-start migration/seeding.
+- **Worker-Safe Database, Migrations & Crypto Isolation**: Split PGlite out of `server/src/db/client.ts` into `server/src/db/pglite.ts` and added `server/src/db/pglite.worker-stub.ts` plus `server/src/utils/iconv-lite.worker-stub.ts` aliased in `wrangler.toml`. Added `EMBEDDED_MIGRATIONS` and `D1_EMBEDDED_MIGRATIONS` in `server/src/db/migrations.embedded.ts`, guarded `import.meta.url` when bundled, and added native Web Crypto PBKDF2-SHA256 hashing (`server/src/utils/password.ts`, `server/src/services/auth.service.ts`) in Worker runtime so auth/seeding stay well within Worker CPU limits.
+- **Cloudflare Deploy Workflow & Docs**: Added `.github/workflows/deploy-worker.yml`, `dev:worker` / `deploy:worker` npm scripts, and Cloudflare Workers + D1 deployment documentation in `IMPLEMENTATION_GUIDE.md` and `README.md`; updated GitHub Actions `VITE_API_BASE_URL` to `https://prompthub-api.ketoanport2.workers.dev/api`.
+
+### Fixed
+- **Comments Endpoint on Deployed Backend (`GET/POST /api/entries/:id/comments`)**: Migrated backend hosting from the stale Render `dev` service (which lacked PR `#29` routes and returned `Route GET /api/entries/18/comments not found` and `Route POST /api/entries/8/comments not found`) to Cloudflare Workers + D1 running current `main` routes and the `003_comments` migration.
+- **Serverless Env & Rate Limiter Compatibility**: Converted `server/src/config/env.ts` to resolve Cloudflare Worker bindings dynamically via `setWorkerEnv`, and replaced `express-rate-limit`'s default `setInterval`-based `MemoryStore` with `TimerFreeMemoryStore` plus `cf-connecting-ip` key extraction in `server/src/middlewares/rateLimiter.ts`.
+
+### Testing
+- Added `server/tests/worker.test.ts` verifying `EMBEDDED_MIGRATIONS` parity with `migrations/*.sql`, `wrangler.toml` `nodejs_compat`/D1/alias configuration, D1 SQL translation and boolean parameter normalization, Worker PBKDF2-SHA256 verification, Hyperdrive connection resolution, and end-to-end Worker middleware execution including `GET /api/entries/18/comments` and `POST/GET /api/entries/8/comments`.
+- Verified **29 test files / 107 tests** passing (client 13 files / 42 tests, server 16 files / 65 tests), TypeScript typechecks, and production builds.
+
 ## [1.1.1] - 2026-12-15
 ### Fixed
 - **AI Dock Button Positioning & Hover Behavior**: Updated `AiAssistantPanel` (`client/src/components/entries/AiAssistantPanel.tsx`) so the floating `AI Panel` launcher button always remains anchored at the bottom-right corner (`fixed bottom-4 right-4 rounded-md px-3.5 py-2.5`) regardless of the active drawer dock setting (`left`, `right`, or `bottom`), instead of relocating to left/right vertical midpoints. Removed `btn-tactile` and `hover:border-[var(--p-accent)]` from the floating launcher button to eliminate all hover transform/border effects, and updated its accessible label to `Dockable AI Assistant launcher`.

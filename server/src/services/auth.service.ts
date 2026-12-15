@@ -1,4 +1,4 @@
-import { env } from '../config/env.js';
+import { env, isWorkerRuntime } from '../config/env.js';
 import {
   createUser,
   findPublicUserById,
@@ -22,9 +22,11 @@ import type {
   UpdateProfileInput,
 } from '../validators/auth.schema.js';
 
-// Precomputed valid bcrypt hash used to equalize login timing when a user is not found (OWASP A07)
+// Precomputed valid hashes used to equalize login timing when a user is not found (OWASP A07)
 const DUMMY_BCRYPT_HASH =
   '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+const DUMMY_PBKDF2_HASH =
+  'pbkdf2$100000$00112233445566778899aabbccddeeff$00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
 
 export interface AuthResult {
   token: string;
@@ -66,7 +68,10 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
 export async function loginUser(input: LoginInput): Promise<AuthResult> {
   const row = await findUserRowByEmailOrUsername(input.email);
   if (!row) {
-    await verifyPassword(input.password, DUMMY_BCRYPT_HASH);
+    await verifyPassword(
+      input.password,
+      isWorkerRuntime() ? DUMMY_PBKDF2_HASH : DUMMY_BCRYPT_HASH,
+    );
     logSecurityEvent('AUTH_LOGIN_FAILED', {
       identifier: input.email,
       reason: 'user_not_found',
