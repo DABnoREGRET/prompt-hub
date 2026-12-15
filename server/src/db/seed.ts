@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
+import { isWorkerRuntime } from '../config/env.js';
+import { hashPassword } from '../utils/password.js';
 import { closeDb, DbClient, getDb } from './client.js';
 import { runMigrations } from './migrate.js';
 
@@ -567,8 +569,28 @@ export async function seedDatabase(dbArg?: DbClient): Promise<void> {
   const db = dbArg ?? (await getDb());
   await runMigrations(db);
 
-  const adminHash = await bcrypt.hash('Admin123!', 10);
-  const userHash = await bcrypt.hash('PromptHub123!', 10);
+  const seedEmails = [
+    'admin@prompthub.dev',
+    'dab@prompthub.dev',
+    'son@prompthub.dev',
+    'phan@prompthub.dev',
+  ];
+  const existingUsers = await db.query<{ email: string }>(
+    'SELECT email FROM users WHERE email IN ($1, $2, $3, $4)',
+    seedEmails,
+  );
+  const needsPasswordHash = existingUsers.rows.length < seedEmails.length;
+
+  const adminHash = needsPasswordHash
+    ? isWorkerRuntime()
+      ? await hashPassword('Admin123!')
+      : await bcrypt.hash('Admin123!', 10)
+    : '';
+  const userHash = needsPasswordHash
+    ? isWorkerRuntime()
+      ? await hashPassword('PromptHub123!')
+      : await bcrypt.hash('PromptHub123!', 10)
+    : '';
 
   const usersToSeed = [
     {
@@ -748,6 +770,9 @@ export async function seedDatabase(dbArg?: DbClient): Promise<void> {
 }
 
 const isEntryPoint =
+  Boolean(import.meta.url) &&
+  typeof process !== 'undefined' &&
+  Array.isArray(process.argv) &&
   Boolean(process.argv[1]) &&
   pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 

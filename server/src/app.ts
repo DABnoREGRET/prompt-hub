@@ -1,13 +1,17 @@
 import crypto from 'node:crypto';
 import cors from 'cors';
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { createApiRateLimiter } from './middlewares/rateLimiter.js';
 import apiRouter from './routes/index.js';
 
-export function createApp() {
+export interface CreateAppOptions {
+  beforeApi?: RequestHandler;
+}
+
+export function createApp(options: CreateAppOptions = {}) {
   const app = express();
 
   app.set('trust proxy', 1);
@@ -54,6 +58,9 @@ export function createApp() {
   );
 
   app.use(express.json({ limit: '1mb' }));
+  if (options.beforeApi) {
+    app.use('/api', options.beforeApi);
+  }
   app.use('/api', createApiRateLimiter(), apiRouter);
 
   app.use(notFoundHandler);

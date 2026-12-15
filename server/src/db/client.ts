@@ -1,8 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
 import { env } from '../config/env.js';
+import { createPgliteClient } from './pglite.js';
+
+export { createPgliteClient } from './pglite.js';
 
 export interface QueryResultRow {
   [column: string]: unknown;
@@ -14,6 +15,7 @@ export interface QueryResult<R extends QueryResultRow = QueryResultRow> {
 }
 
 export interface DbClient {
+  readonly dialect?: 'postgres' | 'sqlite';
   query<R extends QueryResultRow = QueryResultRow>(
     sql: string,
     params?: unknown[],
@@ -33,64 +35,15 @@ export function shouldUseSsl(connectionString: string): boolean {
   );
 }
 
-export function createPgliteClient(dataDir?: string): DbClient {
-  const isMemory = !dataDir || dataDir === 'memory://';
-  if (!isMemory) {
-    fs.mkdirSync(path.resolve(dataDir), { recursive: true });
-  }
-
-  const pglite = isMemory ? new PGlite() : new PGlite(path.resolve(dataDir));
-  let txQueue: Promise<unknown> = Promise.resolve();
-
-  const client: DbClient = {
-    async query<R extends QueryResultRow = QueryResultRow>(
-      sql: string,
-      params: unknown[] = [],
-    ): Promise<QueryResult<R>> {
-      const result = await pglite.query<R>(sql, params);
-      return {
-        rows: result.rows,
-        rowCount: result.affectedRows ?? result.rows.length,
-      };
-    },
-    async exec(sql: string): Promise<void> {
-      await pglite.exec(sql);
-    },
-    async transaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T> {
-      // PGlite executes on a single connection; serialize transactions to avoid nested BEGIN conflicts.
-      const run = async () => {
-        await pglite.exec('BEGIN');
-        try {
-          const out = await fn(client);
-          await pglite.exec('COMMIT');
-          return out;
-        } catch (err) {
-          await pglite.exec('ROLLBACK');
-          throw err;
-        }
-      };
-
-      const next = txQueue.then(run, run);
-      txQueue = next.then(
-        () => undefined,
-        () => undefined,
-      );
-      return next;
-    },
-    async close(): Promise<void> {
-      await pglite.close();
-    },
-  };
-
-  return client;
-}
-
-export function createPgPoolClient(connectionString: string): DbClient {
+export function createPgPoolClient(
+  connectionString: string,
+  options?: { ssl?: boolean; max?: number },
+): DbClient {
+  const useSsl = options?.ssl ?? shouldUseSsl(connectionString);
   const pool = new pg.Pool({
     connectionString,
-    ssl: shouldUseSsl(connectionString)
-      ? { rejectUnauthorized: false }
-      : undefined,
+    ...(options?.max !== undefined ? { max: options.max } : {}),
+    ssl: useSsl ? { rejectUnauthorized: false } : undefined,
   });
 
   const wrapRunner = (runner: pg.Pool | pg.PoolClient): DbClient => ({
@@ -129,9 +82,21 @@ export function createPgPoolClient(connectionString: string): DbClient {
   return wrapRunner(pool);
 }
 
+const requestDbStorage = new AsyncLocalStorage<DbClient>();
+
+/** Binds a request-scoped DbClient (used by Cloudflare Workers Hyperdrive requests). */
+export function runWithRequestDb<T>(db: DbClient, fn: () => T): T {
+  return requestDbStorage.run(db, fn);
+}
+
 let activeDb: DbClient | null = null;
 
 export async function getDb(): Promise<DbClient> {
+  const scoped = requestDbStorage.getStore();
+  if (scoped) {
+    return scoped;
+  }
+
   if (activeDb) {
     return activeDb;
   }

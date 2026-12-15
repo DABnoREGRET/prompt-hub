@@ -1,0 +1,27 @@
+name = "prompthub-api"
+main = "src/worker.ts"
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Keep the Cloudflare Worker bundle free of the ~10 MB PGlite WASM binary;
+# Workers connect to PostgreSQL through Hyperdrive or DATABASE_URL.
+[alias]
+"@electric-sql/pglite" = "./src/db/pglite.worker-stub.ts"
+"iconv-lite" = "./src/utils/iconv-lite.worker-stub.ts"
+
+[vars]
+NODE_ENV = "production"
+USE_PGLITE = "false"
+AUTO_MIGRATE = "true"
+AUTO_SEED = "true"
+JWT_EXPIRES_IN = "7d"
+CORS_ORIGIN = "https://dabnoregret.github.io"
+OPENROUTER_MODEL = "openrouter/free"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "prompthub-db"
+database_id = "a23387db-49cb-4ad9-b68b-5c12a1955a7f"
+
+# Optional: switch to PostgreSQL via Hyperdrive instead of D1 by removing [[d1_databases]] above
+# and adding `[[hyperdrive]]` (`binding = "HYPERDRIVE"`, `id = "..."`).

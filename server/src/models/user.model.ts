@@ -191,31 +191,31 @@ export async function getPlatformStats(): Promise<PlatformStats> {
   const db = await getDb();
   const [usersRes, entriesRes, categoriesRes, tagsRes, bookmarksRes, curatedRes] =
     await Promise.all([
-      db.query<{ total: string; active: string }>(
-        `SELECT COUNT(*)::text AS total,
-                COUNT(*) FILTER (WHERE is_active = TRUE)::text AS active
+      db.query<{ total: string | number; active: string | number }>(
+        `SELECT COUNT(*) AS total,
+                COALESCE(SUM(CASE WHEN is_active = TRUE THEN 1 ELSE 0 END), 0) AS active
          FROM users`,
       ),
       db.query<{
-        total: string;
-        public_count: string;
-        private_count: string;
-        snippet_count: string;
-        prompt_count: string;
-        skill_count: string;
+        total: string | number;
+        public_count: string | number;
+        private_count: string | number;
+        snippet_count: string | number;
+        prompt_count: string | number;
+        skill_count: string | number;
       }>(
-        `SELECT COUNT(*)::text AS total,
-                COUNT(*) FILTER (WHERE visibility = 'PUBLIC')::text AS public_count,
-                COUNT(*) FILTER (WHERE visibility = 'PRIVATE')::text AS private_count,
-                COUNT(*) FILTER (WHERE entry_type = 'SNIPPET')::text AS snippet_count,
-                COUNT(*) FILTER (WHERE entry_type = 'PROMPT')::text AS prompt_count,
-                COUNT(*) FILTER (WHERE entry_type = 'SKILL')::text AS skill_count
+        `SELECT COUNT(*) AS total,
+                COALESCE(SUM(CASE WHEN visibility = 'PUBLIC' THEN 1 ELSE 0 END), 0) AS public_count,
+                COALESCE(SUM(CASE WHEN visibility = 'PRIVATE' THEN 1 ELSE 0 END), 0) AS private_count,
+                COALESCE(SUM(CASE WHEN entry_type = 'SNIPPET' THEN 1 ELSE 0 END), 0) AS snippet_count,
+                COALESCE(SUM(CASE WHEN entry_type = 'PROMPT' THEN 1 ELSE 0 END), 0) AS prompt_count,
+                COALESCE(SUM(CASE WHEN entry_type = 'SKILL' THEN 1 ELSE 0 END), 0) AS skill_count
          FROM entries`,
       ),
-      db.query<{ total: string }>('SELECT COUNT(*)::text AS total FROM categories'),
-      db.query<{ total: string }>('SELECT COUNT(*)::text AS total FROM tags'),
-      db.query<{ total: string }>('SELECT COUNT(*)::text AS total FROM bookmarks'),
-      db.query<{ total: string }>('SELECT COUNT(*)::text AS total FROM curated_skills'),
+      db.query<{ total: string | number }>('SELECT COUNT(*) AS total FROM categories'),
+      db.query<{ total: string | number }>('SELECT COUNT(*) AS total FROM tags'),
+      db.query<{ total: string | number }>('SELECT COUNT(*) AS total FROM bookmarks'),
+      db.query<{ total: string | number }>('SELECT COUNT(*) AS total FROM curated_skills'),
     ]);
 
   return {
