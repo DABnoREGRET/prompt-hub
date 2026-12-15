@@ -146,4 +146,32 @@ describe('Entry comments API', () => {
     expect(authorList.status).toBe(200);
     expect(authorList.body.comments).toHaveLength(1);
   });
+
+  it('handles GET and POST /api/entries/8/comments on seeded public entry 8', async () => {
+    const initialList = await request(app).get('/api/entries/8/comments');
+    expect(initialList.status).toBe(200);
+    expect(Array.isArray(initialList.body.comments)).toBe(true);
+
+    const created = await request(app)
+      .post('/api/entries/8/comments')
+      .set('Authorization', `Bearer ${dabToken}`)
+      .send({ content: 'Great OpenAPI prompt template!' });
+    expect(created.status).toBe(201);
+    expect(created.body.comment).toMatchObject({
+      entryId: 8,
+      authorUsername: 'dabber',
+      content: 'Great OpenAPI prompt template!',
+    });
+
+    const afterPost = await request(app).get('/api/entries/8/comments');
+    expect(afterPost.status).toBe(200);
+    expect(afterPost.body.comments).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          entryId: 8,
+          content: 'Great OpenAPI prompt template!',
+        }),
+      ]),
+    );
+  });
 });

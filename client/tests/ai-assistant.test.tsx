@@ -144,6 +144,12 @@ describe('AI Assistant Panel Integration', () => {
 
     const user = userEvent.setup();
     const launcher = await screen.findByRole('button', { name: /open ai assistant panel/i });
+    const floatingDockBtn = screen.getByRole('button', {
+      name: /dockable ai assistant launcher/i,
+    });
+    expect(floatingDockBtn).toHaveClass('fixed', 'bottom-4', 'right-4');
+    expect(floatingDockBtn).not.toHaveClass('btn-tactile');
+    expect(floatingDockBtn.className).not.toMatch(/\bhover:/);
     expect(launcher).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(launcher);
@@ -171,6 +177,19 @@ describe('AI Assistant Panel Integration', () => {
         screen.queryByRole('complementary', { name: /ai vault assistant/i }),
       ).not.toBeInTheDocument();
     });
+
+    // After switching dock to left and closing, the floating dock button stays bottom-right without hover classes
+    await user.click(
+      await screen.findByRole('button', { name: /open ai assistant panel/i }),
+    );
+    await user.click(await screen.findByRole('button', { name: /dock left/i }));
+    await user.keyboard('{Escape}');
+    const floatingAfterLeftDock = await screen.findByRole('button', {
+      name: /dockable ai assistant launcher/i,
+    });
+    expect(floatingAfterLeftDock).toHaveClass('fixed', 'bottom-4', 'right-4');
+    expect(floatingAfterLeftDock).not.toHaveClass('btn-tactile');
+    expect(floatingAfterLeftDock.className).not.toMatch(/\bhover:/);
   });
 
   it('shows multi-stage progress indicator during AI analysis and supports cancelling in-flight requests', async () => {

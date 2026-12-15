@@ -263,13 +263,6 @@ export function AiAssistantPanel({
         ? 'inset-x-0 bottom-0 h-[58vh] max-h-[560px] min-h-[300px] border-t'
         : 'inset-y-0 right-0 w-full max-w-md border-l';
 
-  const floatingLauncherClass =
-    dock === 'left'
-      ? 'left-0 top-1/2 -translate-y-1/2 rounded-r-md border-l-0 px-3 py-3'
-      : dock === 'bottom'
-        ? 'bottom-4 right-4 rounded-md px-3.5 py-2.5'
-        : 'right-0 top-1/2 -translate-y-1/2 rounded-l-md border-r-0 px-3 py-3';
-
   const sourceCopyLabel = getSourceCopyLabel(entryType);
 
   return (
@@ -360,10 +353,10 @@ export function AiAssistantPanel({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label="Dockable AI Assistant edge launcher"
+          aria-label="Dockable AI Assistant launcher"
           aria-expanded={false}
           aria-controls="ai-assistant-drawer"
-          className={`btn-tactile fixed z-40 inline-flex items-center gap-2 border border-[var(--p-hairline)] bg-[var(--p-surface)] font-mono text-xs font-medium text-[var(--p-ink)] shadow-lg hover:border-[var(--p-accent)] ${floatingLauncherClass}`}
+          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-md border border-[var(--p-hairline)] bg-[var(--p-surface)] px-3.5 py-2.5 font-mono text-xs font-medium text-[var(--p-ink)] shadow-lg"
         >
           {loadingMode ? (
             <Loader2

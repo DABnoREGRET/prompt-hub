@@ -2,6 +2,20 @@
 
 All notable changes to **Prompt Hub** are documented in this file.
 
+## [1.1.1] - 2026-12-15
+### Fixed
+- **AI Dock Button Positioning & Hover Behavior**: Updated `AiAssistantPanel` (`client/src/components/entries/AiAssistantPanel.tsx`) so the floating `AI Panel` launcher button always remains anchored at the bottom-right corner (`fixed bottom-4 right-4 rounded-md px-3.5 py-2.5`) regardless of the active drawer dock setting (`left`, `right`, or `bottom`), instead of relocating to left/right vertical midpoints. Removed `btn-tactile` and `hover:border-[var(--p-accent)]` from the floating launcher button to eliminate all hover transform/border effects, and updated its accessible label to `Dockable AI Assistant launcher`.
+- **Entry Comments Endpoint Verification (`POST /api/entries/:id/comments`)**: Verified `GET /api/entries/:id/comments` and `POST /api/entries/:id/comments` route registration in `server/src/routes/entries.routes.ts` and seeded entry behavior (e.g., `/api/entries/8/comments`). Confirmed `Route POST /api/entries/8/comments not found` occurs only on deployments still running pre-`PR #29` `dev` builds; redeploying from `main` resolves the 404 in production.
+
+### Changed
+- **Release & Deployment Flow Consolidation (post-`1.1.0`)**: Retired the `prod` branch and consolidated CI/CD and Render auto-deploy on `main` (`render.yaml`, `.github/workflows/ci.yml`, `.github/workflows/deploy-pages.yml`), added `.github/workflows/release.yml` to generate GitHub Releases from `CHANGELOG.md`, and bumped workspace package versions (`package.json`, `client/package.json`, `server/package.json`) to `1.1.1`.
+- **Documentation & Presentation Refresh**: Updated `README.md`, `IMPLEMENTATION_GUIDE.md`, `docs/PROMPT_HUB_FULL_DOCUMENTATION.md`, `docs/PRESENTATION_NOTES.md`, and rebuilt `docs/PromptHub-Presentation.pptx`.
+
+### Testing
+- Added floating bottom-right position and no-hover-class assertions across `right`/`left`/`bottom` dock transitions in `client/tests/ai-assistant.test.tsx`.
+- Added explicit `GET` and `POST /api/entries/8/comments` integration test coverage against seeded entry `#8` in `server/tests/comments.test.ts`.
+- Verified **28 test files / 101 tests** passing (client 13 files / 42 tests, server 15 files / 59 tests), TypeScript typechecks, and production builds.
+
 ## [1.1.0] - 2026-12-08
 ### Added
 - **Entry Comment Section (`PR #29`)**: New `comments` table (migration `003_comments.sql`) with `GET/POST /api/entries/:id/comments`. Listing is public but respects entry visibility (`403` on private entries for non-viewers); creating requires authentication and trims content to 1–2000 characters (`422` on blank). Frontend `EntryComments` component mounted on the entry detail page with loading/empty/error states, authenticated comment form, and sign-in CTA for guests.
