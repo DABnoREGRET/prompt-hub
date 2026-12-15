@@ -103,8 +103,8 @@ prompt-hub/
 ├── docs/
 │   ├── DATABASE_SCHEMA.md             # 8-table ERD, DDL summary, indexes, seed inventory
 │   ├── OWASP_TOP_10.md                # OWASP Top 10 (2021) & LLM Top 10 (2025) compliance matrix
-│   ├── PRESENTATION_NOTES.md          # 6-slide deck outline & speaker breakdown
-│   ├── PromptHub-Presentation.pptx    # Generated 6-slide presentation deck
+│   ├── PRESENTATION_NOTES.md          # 18-slide (30-min) deck outline & speaker breakdown
+│   ├── PromptHub-Presentation.pptx    # Generated 18-slide (30-min) presentation deck
 │   └── decisions/                     # Architecture Decision Records (ADR-001..006)
 ├── .dockerignore                      # Excludes node_modules, dist, .env, local artifacts
 ├── .env.example                       # Template environment variables (no real secrets)

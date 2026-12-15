@@ -1,46 +1,41 @@
 # Presentation Outline & Speaker Notes — Prompt Hub (`v1.1.2`)
 
-Target deliverable: 6-slide presentation deck ([`docs/PromptHub-Presentation.pptx`](./PromptHub-Presentation.pptx)) plus individual walkthrough notes for live demonstration.
+Target deliverable: 18-slide, 30-minute technical presentation deck ([`docs/PromptHub-Presentation.pptx`](./PromptHub-Presentation.pptx)) with detailed architecture, feature walkthrough, TypeScript code showcase, security/quality verification, and live demo runbook. Every slide includes embedded speaker notes and timing cues (`00:00–30:00 + Q&A`).
 
-- **Live Frontend (GitHub Pages):** `https://dabnoregret.github.io/prompt-hub/`
-- **Live Backend API (Cloudflare Workers):** `https://prompthub-api.ketoanport2.workers.dev/api/health`
-- **Local Full-Stack Container Deploy:** `docker compose up --build` (`http://localhost:8080`)
+## Team & Speaker Allocation
 
-## 6-Slide Deck Structure
+- **Dabber (`@DABnoREGRET`) — Tech Lead & Cloud/Edge Architecture:** Overview, edge migration (`v1.1.2`), Worker bridge, DB adapters, code walkthrough (`worker.ts`, `d1.ts`, `password.ts`), and full-stack orchestration.
+- **Son Pham (`@SonPham15`) — Backend & Security:** 4-stage Express pipeline, comment RBAC/Zod boundaries, OpenRouter free-only AI & SSRF guards, Vitest/Supertest suite (65 backend tests), and OWASP Top 10 / LLM Top 10 compliance.
+- **Nguyễn Phan Anh (`@phanh1475`) — Frontend & Studio UX:** Explore filters, formatted previewer, Prompt Playground, bottom-right AI Dock (`v1.1.1`), curated `/skills` catalog, Studio themes, and WCAG 2.2 AA (`axe-core`) frontend verification (42 client tests).
 
-1. **Slide 1 — Prompt Hub: Code Snippets, AI Prompts & `SKILL.md` Vault** (`v1.1.2`)
-   - Product tagline: *Store, categorize, preview, test, and share reusable code snippets, parameterized `{{variable}}` prompts, portable `SKILL.md` blueprints, and curated AI harness plugins — now with entry comments, author search, and custom languages.*
-   - Team roster & roles:
-     - **Dabber** (`@DABnoREGRET`) — Project Manager & Full-Stack Tech Lead
-     - **Son Pham** (`@SonPham15`) — Backend Auth, RBAC, Taxonomy, Curated Skills API & OWASP Top 10 Security
-     - **Nguyễn Phan Anh** (`@phanh1475`) — Frontend UI Overhaul, Discovery, Structured Previewer, Bookmarks & Admin UI
-2. **Slide 2 — Git Flow, Reviews & Release Automation**
-   - Feature-branch workflow (`feature/*` / `hotfix/*` / `security/*` → `dev` staging → `main` release; the `prod` branch was retired), cross-member reviews, GitHub Actions CI on every push, GitHub Pages deploys from `dev` & `main`, Cloudflare Workers deploy (`wrangler.toml` / `deploy-worker.yml`), and the Release workflow that auto-publishes `vX.Y.Z` from the top `CHANGELOG.md` section.
-3. **Slide 3 — Entry Comments, Author Search, Previewer & RBAC**
-   - 3 vault entry types (`SNIPPET`, `PROMPT`, `SKILL`), entry **comment section** (public read / authenticated post, 1–2000 chars), Explore search that also matches **author username**, and the **Custom language** option on the entry form.
-   - YAML frontmatter manifest card, line/token telemetry, `Formatted Preview` / `Raw Source` modes, Explore **Quick Preview** modal, and the `{{variable}}` Prompt Playground.
-   - Single-box Email-or-Username login with **persistent sessions** + `/account` settings page, **dockable AI Assistant** panel, and the Guest / User / Admin RBAC matrix.
-4. **Slide 4 — Full-Stack Architecture & Deployment** (full-bleed diagram)
-   - Architecture flow: Browser → GitHub Pages (static SPA) → REST + JWT → Express API on Cloudflare Workers (`nodejs_compat` + `httpServerHandler`) → Cloudflare D1 (`prompthub-db`, 8 tables) with Hyperdrive/PostgreSQL & embedded PGlite local fallback and OpenRouter free-only AI calls.
-   - Speaker backup — Docker stack: multi-stage Node 22 Alpine API `Dockerfile`, multi-stage Nginx `client/Dockerfile` (`/api/` reverse proxy + CSP), and `docker-compose.yml` (`postgres:16-alpine` + `api` + `web`).
-5. **Slide 5 — Quality & Security: 107 Tests · 29 Files · Zero Type Errors**
-   - Test split bar chart: **65 server** (Vitest + Supertest) vs **42 client** (Vitest + React Testing Library) — **107 tests in 29 files**, all green on `main`.
-   - Compliance badges: OWASP Top 10 · WCAG 2.2 AA · Strict TypeScript · Zod + Helmet.
-   - **Security** column: strict helmet CSP / `X-Frame-Options: DENY`, HS256 JWT pinning + 12-round bcrypt, scoped rate limits + SSRF URL guards, redacted audit logging, production secret fail-fast checks.
-   - **Accessibility** column: axe-core regression suite in CI, ModalDialog focus trap & ARIA roles, keyboard navigation, dark-theme contrast remediation, region roles on scrollable code blocks.
-6. **Slide 6 — Live Demo Walkthrough & OpenRouter Free AI Vault Assistant**
-   - End-to-end live walkthrough script: Quick Preview, **author search + comments**, frontmatter/Playground interpolation, **Custom language** entry creation, `/account` settings, **dockable AI Assistant** (`explain`, `improve`, `suggest-tags` powered by **OpenRouter free-only models** `openrouter/free` / `*:free` with deterministic offline fallback), and the Admin telemetry console.
+## 18-Slide Deck Structure (30 Minutes)
 
-## Individual Member Demo & Speaking Breakdown
+| Slide | Time | Block / Section | Slide Title | Speaker |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `00:00–01:00` | Cover | **Prompt Hub `v1.1.2` — Code Snippets, AI Prompts & `SKILL.md` Vault** | Dabber |
+| 2 | `01:00–02:00` | Agenda | **30-Minute Walkthrough Structure** (5 blocks) | Dabber |
+| 3 | `02:00–04:00` | Overview | **Three Reusable Artifacts in One Vault** (`SNIPPET`, `PROMPT`, `SKILL`) | Dabber |
+| 4 | `04:00–04:30` | Section 01 | **Section 01 · Feature Showcase** (4 min) | Phan |
+| 5 | `04:30–06:00` | Features | **Explore Search & Structured Previewer** (`EXPLORE + PREVIEW`) | Phan |
+| 6 | `06:00–08:00` | Features | **Playground, Comments & Curated Skills** (`{{variable}}`, `GET/POST comments`, `/skills`) | Phan |
+| 7 | `08:00–09:30` | Features | **OpenRouter Free AI & Studio Controls** (3 AI modes, fixed bottom-right `v1.1.1` AI Dock, themes/RBAC) | Phan |
+| 8 | `09:30–10:00` | Section 02 | **Section 02 · Detailed System Architecture** (7 min) | Dabber |
+| 9 | `10:00–12:30` | Topology | **GitHub Pages to Cloudflare Workers + D1** (`dabnoregret.github.io` → `prompthub-api.ketoanport2.workers.dev` → `prompthub-db`) | Dabber |
+| 10 | `12:30–14:30` | Data Layer | **8-Table Schema & Multi-Engine `DbClient`** (`001–003`, `createD1Client`, `createPgPoolClient`, `createPgliteClient`) | Dabber |
+| 11 | `14:30–16:30` | Pipeline | **Four-Stage Express Request Pipeline** (`Edge Guards` → `Zod + Auth` → `Services` → `Models & DB`) | Son |
+| 12 | `16:30–17:00` | Section 03 | **Section 03 · Code Showcase** (8 min) | Dabber & Son |
+| 13 | `17:00–19:30` | Code 1/4 | **Express 4 on Cloudflare Workers Isolates** (`server/src/worker.ts`, `workerRuntime.ts`, `wrangler.toml`, 288 KB gzip bundle) | Dabber |
+| 14 | `19:30–22:00` | Code 2/4 | **D1 SQL Translation & Worker-Safe PBKDF2** (`server/src/db/d1.ts`, `server/src/utils/password.ts`) | Dabber |
+| 15 | `22:00–24:00` | Code 3/4 | **Zod Validation & Private Comment Guards** (`entries.routes.ts`, `comment.service.ts` for public `#8` & private `#18`) | Son |
+| 16 | `24:00–26:00` | Code 4/4 | **OpenRouter Free Lock & Prompt Isolation** (`ai.service.ts`, `urlSecurity.ts`, `<untrusted_content>`) | Son |
+| 17 | `26:00–28:00` | Quality & Security | **107 Tests, OWASP Top 10 & WCAG 2.2 AA** (Bar chart: 13 client / 42 tests + 16 server / 65 tests; CI/CD & release workflows) | Son & Phan |
+| 18 | `28:00–30:00` | Live Demo & Q&A | **Live Production Walkthrough & Discussion** (6-step flow across GitHub Pages + Cloudflare Workers + D1) | Full Team |
 
-### 1. Dabber (`@DABnoREGRET`) — Lead Walkthrough (~3 min)
-- Present system architecture (GitHub Pages ↔ Cloudflare Workers API ↔ D1 `prompthub-db` + Docker Compose Postgres stack), the 8-table database schema (migrations `001`–`003`), and the `hotfix/*` / `dev` → `main` release workflow.
-- Demonstrate creating a parameterized `PROMPT` or `SKILL` entry with `{{variables}}`, running the **AI Vault Assistant** (showing live **OpenRouter Free AI** results), and testing live interpolation in the **Prompt Playground**.
+## 6-Step Live Demo Runbook (Slide 18 · `28:00–30:00`)
 
-### 2. Son Pham (`@SonPham15`) — Auth, RBAC, Curated Skills API & OWASP Top 10 Hardening (~2 min)
-- Explain single-box Email-or-Username login (`bcryptjs` 12 rounds + timing-equalized comparison + HS256-pinned JWT + Zod validation) and demonstrate `422` validation errors, `403` ownership blocks, and SSRF URL rejection (`169.254.169.254` blocked).
-- Highlight [OWASP_TOP_10.md](./OWASP_TOP_10.md): strict `helmet` CSP, `X-Frame-Options: DENY`, `X-Request-Id`, `Cache-Control: no-store`, scoped rate limiters, and redacted security audit logging.
-
-### 3. Nguyễn Phan Anh (`@phanh1475`) — Studio UI, Structured Previewer, Curated Skills & Bookmarks (~2 min)
-- Walk through Dark/Light studio theme toggle, Explore search/filter/sort (type an **author username** to filter by author), **Quick Preview** modal, and `/entries/:id` YAML frontmatter manifest + `Formatted Preview` / `Raw Source` toggle.
-- Demonstrate the entry **comment section** (post a comment signed in; guest sees the sign-in CTA), the **Custom language** option on `/new`, `/skills` → `/skills/:slug` detail page (`Copy Install`, `Copy SKILL.md`, `Download SKILL.md`), `/bookmarks` live removal, persistent login + `/account` settings, the **dockable AI Assistant** panel, and `/admin` Platform Telemetry, Topics, and Workspace Account Moderation console.
+1. **Explore & Author Search** (`https://dabnoregret.github.io/prompt-hub/`): Filter by `SKILL`, search `@dabber`, open the focus-trapped Quick Preview modal, and copy source.
+2. **Comments on Entry `#8` & `#18`**: Read existing comments on public entry `#8`, post a new comment persisted live in Cloudflare D1 (`prompthub-db`), and verify private entry `#18` RBAC (`403` for guests/non-owners, `200` for author/admin).
+3. **Playground & Custom Language**: Open a `{{variable}}` `PROMPT`, interpolate inputs live, and save an entry with a custom language label (up to 40 chars).
+4. **Bottom-Right AI Dock (`v1.1.1`)**: Open the AI Vault Assistant from the fixed bottom-right corner button (zero hover shift), run **Improve** or **Suggest Tags**, and show drawer docking (Left / Right / Bottom).
+5. **Curated Skills (`/skills`)**: Open `/skills/:slug`, copy the CLI install command, and download `SKILL.md`.
+6. **Admin & Settings (`/admin`, `/account`)**: Show category/topic moderation, admin telemetry, persistent session settings, and Studio Dark/Light theme toggle.
