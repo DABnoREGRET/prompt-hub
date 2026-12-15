@@ -92,9 +92,11 @@ npm run dev
 | Command | Description |
 |---|---|
 | `npm run dev` | Run client and server concurrently in watch mode |
+| `npm run dev:worker` | Run Cloudflare Workers local dev server (`wrangler dev`) |
+| `npm run deploy:worker` | Deploy backend Worker (`server/src/worker.ts`) to Cloudflare |
 | `npm run db:migrate` | Apply PostgreSQL schema migrations (`001`–`003`) |
 | `npm run db:seed` | Seed demo users, categories, tags, entries, and curated harness skills |
-| `npm test` | Run backend integration tests (58) and frontend component tests (42) |
+| `npm test` | Run backend integration tests (65) and frontend component tests (42) |
 | `npm run lint` | Lint client and server codebases |
 | `npm run typecheck` | Run TypeScript type checking across workspaces |
 | `npm run build` | Build production bundles for client and server |
@@ -110,7 +112,7 @@ npm run dev
 - [Implementation & Deployment Guide](./IMPLEMENTATION_GUIDE.md)
 - [OWASP Top 10 Security Matrix](./docs/OWASP_TOP_10.md)
 - [Database Schema & ERD](./docs/DATABASE_SCHEMA.md)
-- [Architecture Decision Records (`ADR-001`..`ADR-005`)](./docs/decisions/)
+- [Architecture Decision Records (`ADR-001`..`ADR-006`)](./docs/decisions/)
 
 ## Team & Module Ownership
 

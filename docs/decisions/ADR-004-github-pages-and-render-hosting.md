@@ -1,7 +1,7 @@
 # ADR-004: Static GitHub Pages Frontend and Render Blueprint Backend Hosting
 
 ## Status
-Accepted
+Accepted (cloud backend hosting superseded by [ADR-006](./ADR-006-cloudflare-workers-and-d1-backend.md) in `v1.1.2`)
 
 ## Date
 2026-11-25

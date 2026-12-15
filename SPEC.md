@@ -13,12 +13,12 @@ Prompt Hub is a collaborative web vault for developers and technical teams to st
 ## Tech Stack
 
 - **Frontend (`client/`)**: React 19, TypeScript 5, Vite 6, Tailwind CSS, React Router v6 (`HashRouter` for zero-config GitHub Pages deep-link support), Zod, Lucide icons, Vitest + React Testing Library.
-- **Backend (`server/`)**: Node.js 22+, Express 4, TypeScript 5, `pg` (PostgreSQL driver for production/Docker) + `@electric-sql/pglite` (embedded PostgreSQL WASM engine for zero-dependency local dev and isolated integration tests), `bcryptjs`, `jsonwebtoken` (HS256 pinned), `zod`, `helmet`, `cors`, `express-rate-limit`, Vitest + Supertest.
-- **AI Vault Assistant**: OpenRouter free-only models (`openrouter/free` / `*:free` enforced via `isFreeOpenRouterModel`), optional Google Gemini fallback, and deterministic offline heuristic analyzer.
-- **Database**: PostgreSQL 16 (Render Managed PostgreSQL in cloud production; `postgres:16-alpine` in Docker Compose).
+- **Backend (`server/`)**: Node.js 22+ / Cloudflare Workers (`nodejs_compat` + `httpServerHandler`), Express 4, TypeScript 5, Cloudflare D1 (`d1.ts`), `pg` (Hyperdrive / PostgreSQL) + `@electric-sql/pglite` (embedded local PostgreSQL WASM), `bcryptjs` / Web Crypto PBKDF2-SHA256, `jsonwebtoken` (HS256 pinned), `zod`, `helmet`, `cors`, `express-rate-limit`, Vitest + Supertest.
+- **AI Vault Assistant**: OpenRouter free-only models (`openrouter/free` / `*:free` enforced via `isFreeOpenRouterModel`), optional Google Gemini fallback, and deterministic offline heuristic analyzer (`AiAssistantPanel` anchored bottom-right without hover effects).
+- **Database**: Cloudflare D1 (`prompthub-db` in cloud production; `postgres:16-alpine` in Docker Compose; `@electric-sql/pglite` locally).
 - **Hosting & CI/CD**:
   - Frontend static bundle on **GitHub Pages** via GitHub Actions (`actions/deploy-pages@v4`) or self-hosted **Nginx 1.27 Alpine** container (`client/Dockerfile`).
-  - Backend REST API + PostgreSQL on **Render** (`render.yaml`) or self-hosted **Docker Compose** (`Dockerfile` + `docker-compose.yml`).
+  - Backend REST API + database on **Cloudflare Workers + D1** (`server/wrangler.toml`, `.github/workflows/deploy-worker.yml`), optional **Render** (`render.yaml`), or self-hosted **Docker Compose** (`Dockerfile` + `docker-compose.yml`).
 
 ## Commands
 
@@ -35,10 +35,14 @@ npm run db:seed
 # Start frontend (Vite :5173) and backend (Express :4000) concurrently in dev
 npm run dev
 
+# Run or deploy the Cloudflare Workers backend
+npm run dev:worker
+npm run deploy:worker
+
 # Run full containerized stack (PostgreSQL 16 + API + Nginx frontend on :8080)
 docker compose up --build
 
-# Run workspace unit and integration tests (28 files, 100 tests)
+# Run workspace unit and integration tests (29 files, 107 tests)
 npm test
 
 # Lint and typecheck both client and server
@@ -65,7 +69,9 @@ prompt-hub/
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                     # Lint, typecheck, unit/integration tests, build
-│       └── deploy-pages.yml           # Build client/ and deploy to GitHub Pages
+│       ├── deploy-pages.yml           # Build client/ and deploy to GitHub Pages
+│       ├── deploy-worker.yml          # Deploy server/ Worker to Cloudflare Workers
+│       └── release.yml                # Auto-create GitHub Releases from CHANGELOG.md
 ├── client/                            # React + Vite + Tailwind frontend
 │   ├── Dockerfile                     # Multi-stage Vite -> Nginx 1.27 Alpine image
 │   ├── nginx.conf                     # SPA routing, /api/ reverse proxy, CSP & headers
@@ -80,34 +86,38 @@ prompt-hub/
 │   └── tests/                         # 13 Vitest + React Testing Library specs (42 tests)
 ├── server/                            # Node.js + Express + TypeScript REST API
 │   ├── src/
-│   │   ├── config/                    # Env parsing & fail-fast assertProductionSecrets
+│   │   ├── config/                    # Dynamic Worker/Node env parsing & assertProductionSecrets
 │   │   ├── controllers/               # HTTP request/response handlers
-│   │   ├── db/                        # pg/PGlite pool adapter, SQL migrations (001–003), seed.ts
-│   │   ├── middlewares/               # auth, requireRole, zod validate, scoped rateLimiters, errorHandler
+│   │   ├── db/                        # D1, pg/Hyperdrive & PGlite adapters, SQL + embedded migrations (001–003), seed.ts
+│   │   ├── middlewares/               # auth, requireRole, zod validate, timer-free rateLimiters, errorHandler
 │   │   ├── models/                    # Parameterized SQL repositories (users, categories, tags, entries, comments, curated_skills)
 │   │   ├── routes/                    # Express route definitions (/health, /auth, /categories, /tags, /entries, /bookmarks, /ai, /curated-skills, /admin)
 │   │   ├── services/                  # Business logic & OpenRouter free-only AI integration
-│   │   ├── utils/                     # Password hashing, HS256 JWT helpers, securityLogger, urlSecurity (SSRF), slugify, AppError
-│   │   └── validators/                # Zod boundary schemas for every endpoint
-│   └── tests/                         # 15 Vitest + Supertest specs (58 tests, incl. OWASP Top 10 & Docker config)
+│   │   ├── types/                     # Cloudflare runtime ambient declarations
+│   │   ├── utils/                     # PBKDF2/bcrypt password hashing, HS256 JWT helpers, securityLogger, urlSecurity (SSRF), Worker iconv stub
+│   │   ├── validators/                # Zod boundary schemas for every endpoint
+│   │   ├── worker.ts                  # Cloudflare Workers fetch + httpServerHandler entrypoint
+│   │   └── workerRuntime.ts           # Request-scoped D1/Hyperdrive DB binding & isolate bootstrap
+│   ├── tests/                         # 16 Vitest + Supertest specs (65 tests, incl. Worker, OWASP Top 10 & Docker config)
+│   └── wrangler.toml                  # Cloudflare Workers & D1 configuration
 ├── docs/
-│   ├── DATABASE_SCHEMA.md             # 7-table ERD, DDL summary, indexes, seed inventory
+│   ├── DATABASE_SCHEMA.md             # 8-table ERD, DDL summary, indexes, seed inventory
 │   ├── OWASP_TOP_10.md                # OWASP Top 10 (2021) & LLM Top 10 (2025) compliance matrix
-│   ├── PRESENTATION_NOTES.md          # 5-slide deck outline & speaker breakdown
-│   ├── PromptHub-Presentation.pptx    # Generated 5-slide presentation deck
-│   └── decisions/                     # Architecture Decision Records (ADR-001..005)
+│   ├── PRESENTATION_NOTES.md          # 6-slide deck outline & speaker breakdown
+│   ├── PromptHub-Presentation.pptx    # Generated 6-slide presentation deck
+│   └── decisions/                     # Architecture Decision Records (ADR-001..006)
 ├── .dockerignore                      # Excludes node_modules, dist, .env, local artifacts
 ├── .env.example                       # Template environment variables (no real secrets)
-├── CHANGELOG.md                       # Release history (v1.0.0, v1.0.1, v1.1.0)
+├── CHANGELOG.md                       # Release history (v1.0.0–v1.1.2)
 ├── CAPABILITY_MAP.md                  # Module ownership and dependency graph
 ├── Dockerfile                         # Multi-stage non-root Node 22 Alpine API image
 ├── FUNCTIONAL_SPECIFICATION.md        # Use cases, RBAC matrix, validation, UI states
-├── IMPLEMENTATION_GUIDE.md            # Architecture, Docker & GitHub Pages/Render deploy
+├── IMPLEMENTATION_GUIDE.md            # Architecture, Docker, Cloudflare Workers & Pages deploy
 ├── README.md                          # Quick start, live URLs, scripts, team ownership
 ├── SPEC.md                            # This V1 technical specification
 ├── docker-compose.yml                 # Local full-stack Postgres 16 + API + Nginx web stack
 ├── package.json                       # Root npm workspace scripts
-└── render.yaml                        # Render Web Service + PostgreSQL Blueprint
+└── render.yaml                        # Optional Render Web Service + PostgreSQL Blueprint
 ```
 
 ## Code Style

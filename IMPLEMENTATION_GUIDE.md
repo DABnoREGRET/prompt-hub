@@ -4,13 +4,13 @@ Reference spec: [SPEC.md](./SPEC.md) | Database schema: [docs/DATABASE_SCHEMA.md
 
 ## 1. System Architecture
 
-Prompt Hub supports both **cloud deployment** (GitHub Pages + Render Web Service + Render Managed PostgreSQL) and **self-hosted Docker deployment** (`docker-compose.yml` with Nginx + Node 22 API + PostgreSQL 16).
+Prompt Hub supports both **cloud deployment** (GitHub Pages + Cloudflare Workers + Cloudflare D1 / Hyperdrive, or optional Render) and **self-hosted Docker deployment** (`docker-compose.yml` with Nginx + Node 22 API + PostgreSQL 16).
 
 ```mermaid
 flowchart LR
   User["Developer Browser"] -->|HTTPS Static Assets| Pages["GitHub Pages / Nginx Container (client/)"]
-  Pages -->|HTTPS REST + Bearer JWT| API["Render Web Service / Node Container (server/ Express API)"]
-  API -->|SQL over pg Pool| PG["PostgreSQL 16 (Render Managed / Docker db)"]
+  Pages -->|HTTPS REST + Bearer JWT| API["Cloudflare Workers / Node Container (server/ Express API)"]
+  API -->|SQL via D1 / Hyperdrive / pg| PG["Cloudflare D1 (prompthub-db) / PostgreSQL 16"]
   API -.->|Free Models Only| OpenRouter["OpenRouter API (openrouter/free & *:free)"]
 ```
 
@@ -19,21 +19,21 @@ flowchart LR
 - **Cloudflare Workers Backend API:** `https://prompthub-api.ketoanport2.workers.dev/api`
 
 ### Cross-Origin Authentication Design
-Because GitHub Pages (`https://<owner>.github.io`) and Render (`https://<service>.onrender.com`) reside on different sites, third-party cookies are blocked by modern browsers. Prompt Hub uses stateless HS256-pinned `Authorization: Bearer <jwt>` headers with explicit CORS origin whitelisting (`CORS_ORIGIN`) and `Cache-Control: no-store` on auth/admin responses — see [ADR-003](./docs/decisions/ADR-003-jwt-auth-and-rbac.md).
+Because GitHub Pages (`https://<owner>.github.io`) and Cloudflare Workers (`https://<worker>.<subdomain>.workers.dev`) reside on different sites, third-party cookies are blocked by modern browsers. Prompt Hub uses stateless HS256-pinned `Authorization: Bearer <jwt>` headers with explicit CORS origin whitelisting (`CORS_ORIGIN`) and `Cache-Control: no-store` on auth/admin responses — see [ADR-003](./docs/decisions/ADR-003-jwt-auth-and-rbac.md) and [ADR-006](./docs/decisions/ADR-006-cloudflare-workers-and-d1-backend.md).
 
 ## 2. Backend Layered Structure (`server/src/`)
 
 Every backend module strictly separates HTTP transport, validation, business logic, and SQL persistence:
 
-1. **`routes/`**: Maps REST endpoints (`/health`, `/auth`, `/categories`, `/tags`, `/entries` incl. `/:id/comments` & `/:id/bookmark`, `/bookmarks`, `/ai`, `/curated-skills`, `/admin`) and composes middlewares (`authenticate`, `requireRole`, `validateBody`, `createAuthRateLimiter`, `createAiRateLimiter`).
+1. **`routes/` & `worker.ts`**: `worker.ts` + `workerRuntime.ts` bridge Cloudflare Workers (`nodejs_compat` + `httpServerHandler` from `cloudflare:node`) into the Express `apiRouter` (`/health`, `/auth`, `/categories`, `/tags`, `/entries` incl. `/:id/comments` & `/:id/bookmark`, `/bookmarks`, `/ai`, `/curated-skills`, `/admin`), composing `authenticate`, `requireRole`, `validateBody`, `createAuthRateLimiter`, and `createAiRateLimiter`.
 2. **`middlewares/`**:
    - `auth.ts`: Verifies HS256-pinned JWT Bearer token, enforces `users.is_active`, attaches `req.user`, and logs `RBAC_ACCESS_DENIED` / `AUTH_DEACTIVATED_BLOCKED` security events.
    - `validate.ts`: Validates `req.body` and `req.query` via Zod, returning standardized `422 VALIDATION_ERROR`.
-   - `rateLimiter.ts`: Scoped `express-rate-limit` guards for general `/api`, `/api/auth/login|register`, and `/api/ai/analyze`.
+   - `rateLimiter.ts`: Scoped `express-rate-limit` guards using a timer-free `TimerFreeMemoryStore` and `cf-connecting-ip` key extraction for `/api`, `/api/auth/login|register`, and `/api/ai/analyze`.
    - `errorHandler.ts`: Centralized Express error handler mapping `AppError` and unexpected faults to `{ error: { code, message, details? } }`.
 3. **`controllers/`**: Extracts validated inputs and returns consistent JSON responses + HTTP status codes (`200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`).
 4. **`services/`**: Enforces ownership rules, entry-visibility checks for comments (private entries only for author/admin), self-deactivation protection, timing-equalized email-or-username authentication, tag normalization, and OpenRouter free-only AI orchestration (`isFreeOpenRouterModel`, `resolveFreeOpenRouterModel`).
-5. **`models/` & `utils/`**: Parameterized SQL queries via `db/client.ts` (`pg.Pool` / `@electric-sql/pglite`), SSRF URL guards (`urlSecurity.ts`), and redacted audit logging (`securityLogger.ts`).
+5. **`models/`, `db/` & `utils/`**: Parameterized SQL queries via `db/client.ts` (`d1.ts` for Cloudflare D1, `pg.Pool` for Hyperdrive/Docker, `pglite.ts` locally), embedded SQL migrations (`migrations.embedded.ts`), Web Crypto PBKDF2-SHA256 / `bcryptjs` password hashing (`password.ts`), SSRF URL guards (`urlSecurity.ts`), and redacted audit logging (`securityLogger.ts`).
 
 ## 3. Frontend Architecture (`client/src/`)
 
@@ -80,8 +80,8 @@ curl -s http://localhost:8080/api/health
 ### B. Alternative: Backend & Database on Render
 1. Push repository containing `render.yaml` to GitHub.
 2. In Render Dashboard, create a Blueprint pointing to the repository:
-   - Provisions a Managed PostgreSQL database (`prompthub-db-dev`).
-   - Provisions the Node.js Web Service (`prompthub-api-dev`) with:
+   - Provisions a Managed PostgreSQL database (`prompthub-db`).
+   - Provisions the Node.js Web Service (`prompthub-api`) with:
      - **Build Command**: `npm install --include=dev && npm run build --workspace=server`
      - **Start Command**: `npm run start --workspace=server` (`AUTO_MIGRATE=true`, `AUTO_SEED=true`)
      - **Health Check Path**: `/api/health`

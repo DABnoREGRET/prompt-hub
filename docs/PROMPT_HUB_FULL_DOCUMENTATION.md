@@ -2,25 +2,26 @@
 
 > Compiled automatically from the Prompt Hub repository documentation set.
 > Source of truth: individual Markdown files in the repository root and `docs/`.
-> Compiled: 2026-12-08
+> Compiled: 2026-12-15
 
 ## Table of Contents
 
-1. [README — Overview, Quick Start & Team](#readme--overview-quick-start--team)
+1. [README — Overview, Quick Start & Team](#readme-overview-quick-start-team)
 2. [V1 Technical Specification](#v1-technical-specification)
 3. [Functional Specification](#functional-specification)
 4. [Capability Map](#capability-map)
-5. [Implementation & Deployment Guide](#implementation--deployment-guide)
+5. [Implementation & Deployment Guide](#implementation-deployment-guide)
 6. [Changelog](#changelog)
 7. [Original Course Requirement](#original-course-requirement)
-8. [Database Schema & ERD](#database-schema--erd)
+8. [Database Schema & ERD](#database-schema-erd)
 9. [OWASP Top 10 Security Matrix](#owasp-top-10-security-matrix)
 10. [Presentation Notes](#presentation-notes)
-11. [ADR-001 Monorepo & Tech Stack](#adr-001-monorepo--tech-stack)
+11. [ADR-001 Monorepo & Tech Stack](#adr-001-monorepo-tech-stack)
 12. [ADR-002 PostgreSQL with PGlite Fallback](#adr-002-postgresql-with-pglite-fallback)
-13. [ADR-003 JWT Auth & RBAC](#adr-003-jwt-auth--rbac)
-14. [ADR-004 GitHub Pages & Render Hosting](#adr-004-github-pages--render-hosting)
-15. [ADR-005 OpenRouter Free Models & OWASP Hardening](#adr-005-openrouter-free-models--owasp-hardening)
+13. [ADR-003 JWT Auth & RBAC](#adr-003-jwt-auth-rbac)
+14. [ADR-004 GitHub Pages & Render Hosting](#adr-004-github-pages-render-hosting)
+15. [ADR-005 OpenRouter Free Models & OWASP Hardening](#adr-005-openrouter-free-models-owasp-hardening)
+16. [ADR-006 Cloudflare Workers & D1 Backend](#adr-006-cloudflare-workers-d1-backend)
 
 ---
 
@@ -35,8 +36,8 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 ### Live Deployment
 
 - **Frontend (GitHub Pages):** https://dabnoregret.github.io/prompt-hub/
-- **Backend API (Render Web Service):** https://prompthub-api-dev.onrender.com/api/health
-- **Curated Skills API:** https://prompthub-api-dev.onrender.com/api/curated-skills
+- **Backend API (Cloudflare Workers):** https://prompthub-api.ketoanport2.workers.dev/api/health
+- **Curated Skills API:** https://prompthub-api.ketoanport2.workers.dev/api/curated-skills
 
 ### Features
 
@@ -55,10 +56,10 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 | Layer | Technology | Hosting |
 |---|---|---|
 | **Frontend** | React 19, TypeScript, Vite, Tailwind CSS, React Router (`HashRouter`), Zod | GitHub Pages / Nginx Docker |
-| **Backend** | Node.js 22, Express, TypeScript, Zod, `bcryptjs`, `jsonwebtoken`, `helmet`, `express-rate-limit` | Render Web Service / Node Docker |
+| **Backend** | Node.js 22 / Cloudflare Workers (`nodejs_compat`), Express, TypeScript, Zod, `bcryptjs` / Web Crypto PBKDF2, `jsonwebtoken`, `helmet`, `express-rate-limit` | Cloudflare Workers + D1 / Docker |
 | **AI Provider** | OpenRouter (`openrouter/free` & `*:free` only), optional Gemini fallback, offline heuristic | OpenRouter API |
-| **Database** | PostgreSQL 16 (`pg` in prod/Docker; `@electric-sql/pglite` locally) | Render PostgreSQL / Postgres Docker |
-| **Testing & CI** | Vitest, Supertest, React Testing Library (28 test files, 100 tests), GitHub Actions | GitHub Actions |
+| **Database** | Cloudflare D1 (`prompthub-db` in prod), PostgreSQL 16 (`pg` in Docker; `@electric-sql/pglite` locally) | Cloudflare D1 / Postgres Docker |
+| **Testing & CI** | Vitest, Supertest, React Testing Library (29 test files, 107 tests), GitHub Actions | GitHub Actions |
 
 ### Quick Start (Docker Compose — Full Stack)
 
@@ -122,9 +123,11 @@ npm run dev
 | Command | Description |
 |---|---|
 | `npm run dev` | Run client and server concurrently in watch mode |
+| `npm run dev:worker` | Run Cloudflare Workers local dev server (`wrangler dev`) |
+| `npm run deploy:worker` | Deploy backend Worker (`server/src/worker.ts`) to Cloudflare |
 | `npm run db:migrate` | Apply PostgreSQL schema migrations (`001`–`003`) |
 | `npm run db:seed` | Seed demo users, categories, tags, entries, and curated harness skills |
-| `npm test` | Run backend integration tests (58) and frontend component tests (42) |
+| `npm test` | Run backend integration tests (65) and frontend component tests (42) |
 | `npm run lint` | Lint client and server codebases |
 | `npm run typecheck` | Run TypeScript type checking across workspaces |
 | `npm run build` | Build production bundles for client and server |
@@ -132,7 +135,7 @@ npm run dev
 
 ### Documentation & Release Artifacts
 
-- [Changelog (`v1.0.0` – `v1.1.0`)](./CHANGELOG.md)
+- [Changelog (`v1.0.0` – `v1.1.2`)](./CHANGELOG.md)
 - [Presentation Deck (`docs/PromptHub-Presentation.pptx`)](./docs/PromptHub-Presentation.pptx) & [Speaker Notes](./docs/PRESENTATION_NOTES.md)
 - [Capability Map](./CAPABILITY_MAP.md)
 - [V1 Technical Specification](./SPEC.md)
@@ -140,7 +143,7 @@ npm run dev
 - [Implementation & Deployment Guide](./IMPLEMENTATION_GUIDE.md)
 - [OWASP Top 10 Security Matrix](./docs/OWASP_TOP_10.md)
 - [Database Schema & ERD](./docs/DATABASE_SCHEMA.md)
-- [Architecture Decision Records (`ADR-001`..`ADR-005`)](./docs/decisions/)
+- [Architecture Decision Records (`ADR-001`..`ADR-006`)](./docs/decisions/)
 
 ### Team & Module Ownership
 
@@ -171,39 +174,43 @@ Prompt Hub is a collaborative web vault for developers and technical teams to st
 ### Tech Stack
 
 - **Frontend (`client/`)**: React 19, TypeScript 5, Vite 6, Tailwind CSS, React Router v6 (`HashRouter` for zero-config GitHub Pages deep-link support), Zod, Lucide icons, Vitest + React Testing Library.
-- **Backend (`server/`)**: Node.js 22+, Express 4, TypeScript 5, `pg` (PostgreSQL driver for production/Docker) + `@electric-sql/pglite` (embedded PostgreSQL WASM engine for zero-dependency local dev and isolated integration tests), `bcryptjs`, `jsonwebtoken` (HS256 pinned), `zod`, `helmet`, `cors`, `express-rate-limit`, Vitest + Supertest.
-- **AI Vault Assistant**: OpenRouter free-only models (`openrouter/free` / `*:free` enforced via `isFreeOpenRouterModel`), optional Google Gemini fallback, and deterministic offline heuristic analyzer.
-- **Database**: PostgreSQL 16 (Render Managed PostgreSQL in cloud production; `postgres:16-alpine` in Docker Compose).
+- **Backend (`server/`)**: Node.js 22+ / Cloudflare Workers (`nodejs_compat` + `httpServerHandler`), Express 4, TypeScript 5, Cloudflare D1 (`d1.ts`), `pg` (Hyperdrive / PostgreSQL) + `@electric-sql/pglite` (embedded local PostgreSQL WASM), `bcryptjs` / Web Crypto PBKDF2-SHA256, `jsonwebtoken` (HS256 pinned), `zod`, `helmet`, `cors`, `express-rate-limit`, Vitest + Supertest.
+- **AI Vault Assistant**: OpenRouter free-only models (`openrouter/free` / `*:free` enforced via `isFreeOpenRouterModel`), optional Google Gemini fallback, and deterministic offline heuristic analyzer (`AiAssistantPanel` anchored bottom-right without hover effects).
+- **Database**: Cloudflare D1 (`prompthub-db` in cloud production; `postgres:16-alpine` in Docker Compose; `@electric-sql/pglite` locally).
 - **Hosting & CI/CD**:
   - Frontend static bundle on **GitHub Pages** via GitHub Actions (`actions/deploy-pages@v4`) or self-hosted **Nginx 1.27 Alpine** container (`client/Dockerfile`).
-  - Backend REST API + PostgreSQL on **Render** (`render.yaml`) or self-hosted **Docker Compose** (`Dockerfile` + `docker-compose.yml`).
+  - Backend REST API + database on **Cloudflare Workers + D1** (`server/wrangler.toml`, `.github/workflows/deploy-worker.yml`), optional **Render** (`render.yaml`), or self-hosted **Docker Compose** (`Dockerfile` + `docker-compose.yml`).
 
 ### Commands
 
 Run from repository root (npm workspaces):
 
 ```bash
-## Install all workspace dependencies
+# Install all workspace dependencies
 npm install
 
-## Run database migrations and seed demo data
+# Run database migrations and seed demo data
 npm run db:migrate
 npm run db:seed
 
-## Start frontend (Vite :5173) and backend (Express :4000) concurrently in dev
+# Start frontend (Vite :5173) and backend (Express :4000) concurrently in dev
 npm run dev
 
-## Run full containerized stack (PostgreSQL 16 + API + Nginx frontend on :8080)
+# Run or deploy the Cloudflare Workers backend
+npm run dev:worker
+npm run deploy:worker
+
+# Run full containerized stack (PostgreSQL 16 + API + Nginx frontend on :8080)
 docker compose up --build
 
-## Run workspace unit and integration tests (28 files, 100 tests)
+# Run workspace unit and integration tests (29 files, 107 tests)
 npm test
 
-## Lint and typecheck both client and server
+# Lint and typecheck both client and server
 npm run lint
 npm run typecheck
 
-## Production build for both client and server
+# Production build for both client and server
 npm run build
 ```
 
@@ -223,7 +230,9 @@ prompt-hub/
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                     # Lint, typecheck, unit/integration tests, build
-│       └── deploy-pages.yml           # Build client/ and deploy to GitHub Pages
+│       ├── deploy-pages.yml           # Build client/ and deploy to GitHub Pages
+│       ├── deploy-worker.yml          # Deploy server/ Worker to Cloudflare Workers
+│       └── release.yml                # Auto-create GitHub Releases from CHANGELOG.md
 ├── client/                            # React + Vite + Tailwind frontend
 │   ├── Dockerfile                     # Multi-stage Vite -> Nginx 1.27 Alpine image
 │   ├── nginx.conf                     # SPA routing, /api/ reverse proxy, CSP & headers
@@ -238,34 +247,38 @@ prompt-hub/
 │   └── tests/                         # 13 Vitest + React Testing Library specs (42 tests)
 ├── server/                            # Node.js + Express + TypeScript REST API
 │   ├── src/
-│   │   ├── config/                    # Env parsing & fail-fast assertProductionSecrets
+│   │   ├── config/                    # Dynamic Worker/Node env parsing & assertProductionSecrets
 │   │   ├── controllers/               # HTTP request/response handlers
-│   │   ├── db/                        # pg/PGlite pool adapter, SQL migrations (001–003), seed.ts
-│   │   ├── middlewares/               # auth, requireRole, zod validate, scoped rateLimiters, errorHandler
+│   │   ├── db/                        # D1, pg/Hyperdrive & PGlite adapters, SQL + embedded migrations (001–003), seed.ts
+│   │   ├── middlewares/               # auth, requireRole, zod validate, timer-free rateLimiters, errorHandler
 │   │   ├── models/                    # Parameterized SQL repositories (users, categories, tags, entries, comments, curated_skills)
 │   │   ├── routes/                    # Express route definitions (/health, /auth, /categories, /tags, /entries, /bookmarks, /ai, /curated-skills, /admin)
 │   │   ├── services/                  # Business logic & OpenRouter free-only AI integration
-│   │   ├── utils/                     # Password hashing, HS256 JWT helpers, securityLogger, urlSecurity (SSRF), slugify, AppError
-│   │   └── validators/                # Zod boundary schemas for every endpoint
-│   └── tests/                         # 15 Vitest + Supertest specs (58 tests, incl. OWASP Top 10 & Docker config)
+│   │   ├── types/                     # Cloudflare runtime ambient declarations
+│   │   ├── utils/                     # PBKDF2/bcrypt password hashing, HS256 JWT helpers, securityLogger, urlSecurity (SSRF), Worker iconv stub
+│   │   ├── validators/                # Zod boundary schemas for every endpoint
+│   │   ├── worker.ts                  # Cloudflare Workers fetch + httpServerHandler entrypoint
+│   │   └── workerRuntime.ts           # Request-scoped D1/Hyperdrive DB binding & isolate bootstrap
+│   ├── tests/                         # 16 Vitest + Supertest specs (65 tests, incl. Worker, OWASP Top 10 & Docker config)
+│   └── wrangler.toml                  # Cloudflare Workers & D1 configuration
 ├── docs/
-│   ├── DATABASE_SCHEMA.md             # 7-table ERD, DDL summary, indexes, seed inventory
+│   ├── DATABASE_SCHEMA.md             # 8-table ERD, DDL summary, indexes, seed inventory
 │   ├── OWASP_TOP_10.md                # OWASP Top 10 (2021) & LLM Top 10 (2025) compliance matrix
-│   ├── PRESENTATION_NOTES.md          # 5-slide deck outline & speaker breakdown
-│   ├── PromptHub-Presentation.pptx    # Generated 5-slide presentation deck
-│   └── decisions/                     # Architecture Decision Records (ADR-001..005)
+│   ├── PRESENTATION_NOTES.md          # 6-slide deck outline & speaker breakdown
+│   ├── PromptHub-Presentation.pptx    # Generated 6-slide presentation deck
+│   └── decisions/                     # Architecture Decision Records (ADR-001..006)
 ├── .dockerignore                      # Excludes node_modules, dist, .env, local artifacts
 ├── .env.example                       # Template environment variables (no real secrets)
-├── CHANGELOG.md                       # Release history (v1.0.0, v1.0.1, v1.1.0)
+├── CHANGELOG.md                       # Release history (v1.0.0–v1.1.2)
 ├── CAPABILITY_MAP.md                  # Module ownership and dependency graph
 ├── Dockerfile                         # Multi-stage non-root Node 22 Alpine API image
 ├── FUNCTIONAL_SPECIFICATION.md        # Use cases, RBAC matrix, validation, UI states
-├── IMPLEMENTATION_GUIDE.md            # Architecture, Docker & GitHub Pages/Render deploy
+├── IMPLEMENTATION_GUIDE.md            # Architecture, Docker, Cloudflare Workers & Pages deploy
 ├── README.md                          # Quick start, live URLs, scripts, team ownership
 ├── SPEC.md                            # This V1 technical specification
 ├── docker-compose.yml                 # Local full-stack Postgres 16 + API + Nginx web stack
 ├── package.json                       # Root npm workspace scripts
-└── render.yaml                        # Render Web Service + PostgreSQL Blueprint
+└── render.yaml                        # Optional Render Web Service + PostgreSQL Blueprint
 ```
 
 ### Code Style
@@ -519,14 +532,14 @@ Prompt Hub is decomposed into eight bounded capabilities with strict one-way dep
 
 | Module id | Responsibility | Owner | Depends on |
 |---|---|---|---|
-| `foundation-db` | Monorepo npm workspaces, Express/TS scaffold, PostgreSQL schema & migrations (`001_init.sql`, `002_skills_and_curated_catalog.sql`), `pg`/`PGlite` adapter, seed script, global error & Zod validation middlewares | `DABnoREGRET` (Dab) | `—` |
-| `auth-rbac` | User registration, email-or-username single-box login, logout, `/api/auth/me`, `bcryptjs` hashing (12 rounds prod + timing equalization), HS256-pinned JWT issuance/verification, `USER`/`ADMIN` RBAC middleware | `SonPham15` (Son) | `foundation-db` |
+| `foundation-db` | Monorepo npm workspaces, Express/TS + Cloudflare Workers (`worker.ts`, `wrangler.toml`) scaffold, schema & migrations (`001`–`003` + `migrations.embedded.ts`), `d1.ts`/`pg`/`pglite.ts` adapters, seed script, global error & Zod validation middlewares | `DABnoREGRET` (Dab) | `—` |
+| `auth-rbac` | User registration, email-or-username single-box login, logout, `/api/auth/me`, `/api/auth/refresh`, `/api/auth/password`, `bcryptjs` (12 rounds Node) / Web Crypto PBKDF2-SHA256 (Workers) + timing equalization, HS256-pinned JWT issuance/verification, `USER`/`ADMIN` RBAC middleware | `SonPham15` (Son) | `foundation-db` |
 | `taxonomy-curated-skills` | Categories, tags, and Curated AI Harness Skills (`/api/curated-skills` & `/api/curated-skills/:slugOrId`) with Admin-only write protection, slug normalization, and SSRF URL validation | `SonPham15` (Son) | `auth-rbac` |
 | `vault-entries` | Core `SNIPPET`, `PROMPT`, and `SKILL` (`SKILL.md`) CRUD (`POST/GET/PATCH/DELETE /api/entries`), `PUBLIC`/`PRIVATE` visibility rules, author/admin ownership checks, search/filter/sort/pagination (incl. author-username search), bookmarks API, entry comments (`GET/POST /api/entries/:id/comments`) | `DABnoREGRET` (Dab) | `auth-rbac`, `taxonomy-curated-skills` |
 | `frontend-shell-theme` | React 19 + Vite + Tailwind + React Router shell, Dark/Light studio theme system (`ThemeContext`), `AuthContext`, Login/Register flows, protected route guards, Loading/Empty/Error/Toast primitives | `phanh1475` (Phan) | `auth-rbac` |
 | `discovery-preview-skills-ui` | Public Explore feed with debounced search/filters/sort/URL sync, `EntryContentPreview` (YAML frontmatter manifest, token telemetry, `Formatted Preview` / `Raw Source`), Quick Preview modal, `/skills` & `/skills/:slug` pages, `/bookmarks` | `phanh1475` (Phan) + `DABnoREGRET` (Dab) | `vault-entries`, `frontend-shell-theme` |
-| `editor-playground-ai` | Entry Detail & Create/Edit Form (`Insert SKILL.md Template`), interactive `{{variable}}` Prompt Playground, My Vault, and AI Vault Assistant (`/api/ai/analyze` with OpenRouter free-only models, Gemini fallback, and heuristic analyzer) | `DABnoREGRET` (Dab) | `vault-entries`, `frontend-shell-theme` |
-| `admin-security-ops` | Admin telemetry & moderation API (`/api/admin/*`) and `/admin` console, OWASP Top 10 hardening (`helmet` CSP, scoped rate limiters, SSRF guards, redacted audit logger), Docker Compose stack, GitHub Actions CI/Pages, Render Blueprint, presentation deck | `SonPham15` (Son) + `DABnoREGRET` (Dab) + `phanh1475` (Phan) | `vault-entries`, `discovery-preview-skills-ui`, `editor-playground-ai` |
+| `editor-playground-ai` | Entry Detail & Create/Edit Form (`Insert SKILL.md Template`, custom language option), interactive `{{variable}}` Prompt Playground, My Vault, and AI Vault Assistant (`AiAssistantPanel` with fixed bottom-right launcher and `/api/ai/analyze` via OpenRouter free-only models, Gemini fallback, and heuristic analyzer) | `DABnoREGRET` (Dab) | `vault-entries`, `frontend-shell-theme` |
+| `admin-security-ops` | Admin telemetry & moderation API (`/api/admin/*`) and `/admin` console, OWASP Top 10 hardening (`helmet` CSP, timer-free scoped rate limiters, SSRF guards, redacted audit logger), Docker Compose stack, GitHub Actions CI/Pages/Workers/Release workflows, presentation deck | `SonPham15` (Son) + `DABnoREGRET` (Dab) + `phanh1475` (Phan) | `vault-entries`, `discovery-preview-skills-ui`, `editor-playground-ai` |
 
 ### Build Order & Dependency Graph
 
@@ -570,36 +583,36 @@ Reference spec: [SPEC.md](./SPEC.md) | Database schema: [docs/DATABASE_SCHEMA.md
 
 ### 1. System Architecture
 
-Prompt Hub supports both **cloud deployment** (GitHub Pages + Render Web Service + Render Managed PostgreSQL) and **self-hosted Docker deployment** (`docker-compose.yml` with Nginx + Node 22 API + PostgreSQL 16).
+Prompt Hub supports both **cloud deployment** (GitHub Pages + Cloudflare Workers + Cloudflare D1 / Hyperdrive, or optional Render) and **self-hosted Docker deployment** (`docker-compose.yml` with Nginx + Node 22 API + PostgreSQL 16).
 
 ```mermaid
 flowchart LR
   User["Developer Browser"] -->|HTTPS Static Assets| Pages["GitHub Pages / Nginx Container (client/)"]
-  Pages -->|HTTPS REST + Bearer JWT| API["Render Web Service / Node Container (server/ Express API)"]
-  API -->|SQL over pg Pool| PG["PostgreSQL 16 (Render Managed / Docker db)"]
+  Pages -->|HTTPS REST + Bearer JWT| API["Cloudflare Workers / Node Container (server/ Express API)"]
+  API -->|SQL via D1 / Hyperdrive / pg| PG["Cloudflare D1 (prompthub-db) / PostgreSQL 16"]
   API -.->|Free Models Only| OpenRouter["OpenRouter API (openrouter/free & *:free)"]
 ```
 
 #### Live Endpoints
 - **GitHub Pages Frontend:** `https://dabnoregret.github.io/prompt-hub/`
-- **Render Backend API:** `https://prompthub-api-dev.onrender.com/api`
+- **Cloudflare Workers Backend API:** `https://prompthub-api.ketoanport2.workers.dev/api`
 
 #### Cross-Origin Authentication Design
-Because GitHub Pages (`https://<owner>.github.io`) and Render (`https://<service>.onrender.com`) reside on different sites, third-party cookies are blocked by modern browsers. Prompt Hub uses stateless HS256-pinned `Authorization: Bearer <jwt>` headers with explicit CORS origin whitelisting (`CORS_ORIGIN`) and `Cache-Control: no-store` on auth/admin responses — see [ADR-003](./docs/decisions/ADR-003-jwt-auth-and-rbac.md).
+Because GitHub Pages (`https://<owner>.github.io`) and Cloudflare Workers (`https://<worker>.<subdomain>.workers.dev`) reside on different sites, third-party cookies are blocked by modern browsers. Prompt Hub uses stateless HS256-pinned `Authorization: Bearer <jwt>` headers with explicit CORS origin whitelisting (`CORS_ORIGIN`) and `Cache-Control: no-store` on auth/admin responses — see [ADR-003](./docs/decisions/ADR-003-jwt-auth-and-rbac.md) and [ADR-006](./docs/decisions/ADR-006-cloudflare-workers-and-d1-backend.md).
 
 ### 2. Backend Layered Structure (`server/src/`)
 
 Every backend module strictly separates HTTP transport, validation, business logic, and SQL persistence:
 
-1. **`routes/`**: Maps REST endpoints (`/health`, `/auth`, `/categories`, `/tags`, `/entries` incl. `/:id/comments` & `/:id/bookmark`, `/bookmarks`, `/ai`, `/curated-skills`, `/admin`) and composes middlewares (`authenticate`, `requireRole`, `validateBody`, `createAuthRateLimiter`, `createAiRateLimiter`).
+1. **`routes/` & `worker.ts`**: `worker.ts` + `workerRuntime.ts` bridge Cloudflare Workers (`nodejs_compat` + `httpServerHandler` from `cloudflare:node`) into the Express `apiRouter` (`/health`, `/auth`, `/categories`, `/tags`, `/entries` incl. `/:id/comments` & `/:id/bookmark`, `/bookmarks`, `/ai`, `/curated-skills`, `/admin`), composing `authenticate`, `requireRole`, `validateBody`, `createAuthRateLimiter`, and `createAiRateLimiter`.
 2. **`middlewares/`**:
    - `auth.ts`: Verifies HS256-pinned JWT Bearer token, enforces `users.is_active`, attaches `req.user`, and logs `RBAC_ACCESS_DENIED` / `AUTH_DEACTIVATED_BLOCKED` security events.
    - `validate.ts`: Validates `req.body` and `req.query` via Zod, returning standardized `422 VALIDATION_ERROR`.
-   - `rateLimiter.ts`: Scoped `express-rate-limit` guards for general `/api`, `/api/auth/login|register`, and `/api/ai/analyze`.
+   - `rateLimiter.ts`: Scoped `express-rate-limit` guards using a timer-free `TimerFreeMemoryStore` and `cf-connecting-ip` key extraction for `/api`, `/api/auth/login|register`, and `/api/ai/analyze`.
    - `errorHandler.ts`: Centralized Express error handler mapping `AppError` and unexpected faults to `{ error: { code, message, details? } }`.
 3. **`controllers/`**: Extracts validated inputs and returns consistent JSON responses + HTTP status codes (`200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`).
 4. **`services/`**: Enforces ownership rules, entry-visibility checks for comments (private entries only for author/admin), self-deactivation protection, timing-equalized email-or-username authentication, tag normalization, and OpenRouter free-only AI orchestration (`isFreeOpenRouterModel`, `resolveFreeOpenRouterModel`).
-5. **`models/` & `utils/`**: Parameterized SQL queries via `db/client.ts` (`pg.Pool` / `@electric-sql/pglite`), SSRF URL guards (`urlSecurity.ts`), and redacted audit logging (`securityLogger.ts`).
+5. **`models/`, `db/` & `utils/`**: Parameterized SQL queries via `db/client.ts` (`d1.ts` for Cloudflare D1, `pg.Pool` for Hyperdrive/Docker, `pglite.ts` locally), embedded SQL migrations (`migrations.embedded.ts`), Web Crypto PBKDF2-SHA256 / `bcryptjs` password hashing (`password.ts`), SSRF URL guards (`urlSecurity.ts`), and redacted audit logging (`securityLogger.ts`).
 
 ### 3. Frontend Architecture (`client/src/`)
 
@@ -620,25 +633,34 @@ Prompt Hub ships with production multi-stage Dockerfiles:
 
 #### Running with Docker Compose
 ```bash
-## Optional: set production secrets in shell or local .env
+# Optional: set production secrets in shell or local .env
 export JWT_SECRET="$(openssl rand -hex 32)"
 export OPENROUTER_API_KEY="your-openrouter-key"
 export OPENROUTER_MODEL="openrouter/free"
 
 docker compose up --build -d
 
-## Check container health
+# Check container health
 docker compose ps
 curl -s http://localhost:8080/api/health
 ```
 
-### 5. Cloud Deployment Guide: GitHub Pages + Render
+### 5. Cloud Deployment Guide: GitHub Pages + Cloudflare Workers (or Render)
 
-#### A. Backend & Database on Render
+#### A. Backend on Cloudflare Workers + D1 (`prompthub-db`)
+1. Provision D1 (`npx wrangler d1 create prompthub-db`) and bind `DB` in [`server/wrangler.toml`](./server/wrangler.toml) (or switch to PostgreSQL via `[[hyperdrive]]`).
+2. Set Worker secrets in Cloudflare (`npx wrangler secret put <NAME>` inside `server/`):
+   - `JWT_SECRET` (random 32+ char secret; validated by `assertProductionSecrets`)
+   - `OPENROUTER_API_KEY` (optional; enables live OpenRouter free-only models)
+   - `GEMINI_API_KEY` (optional secondary fallback)
+3. Deploy with `npm run deploy:worker` (or configure `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secrets for `.github/workflows/deploy-worker.yml`). Live URL: `https://prompthub-api.ketoanport2.workers.dev/api`.
+4. Ensure GitHub Repository Variable `VITE_API_BASE_URL` is set to `https://prompthub-api.ketoanport2.workers.dev/api` and `CORS_ORIGIN` in `server/wrangler.toml` matches `https://dabnoregret.github.io`.
+
+#### B. Alternative: Backend & Database on Render
 1. Push repository containing `render.yaml` to GitHub.
 2. In Render Dashboard, create a Blueprint pointing to the repository:
-   - Provisions a Managed PostgreSQL database (`prompthub-db-dev`).
-   - Provisions the Node.js Web Service (`prompthub-api-dev`) with:
+   - Provisions a Managed PostgreSQL database (`prompthub-db`).
+   - Provisions the Node.js Web Service (`prompthub-api`) with:
      - **Build Command**: `npm install --include=dev && npm run build --workspace=server`
      - **Start Command**: `npm run start --workspace=server` (`AUTO_MIGRATE=true`, `AUTO_SEED=true`)
      - **Health Check Path**: `/api/health`
@@ -652,10 +674,10 @@ curl -s http://localhost:8080/api/health
    - `OPENROUTER_MODEL=openrouter/free` (enforced to `openrouter/free` or `*:free`)
    - `GEMINI_API_KEY` (optional secondary fallback; leave empty to use OpenRouter or offline heuristic analyzer)
 
-#### B. Frontend on GitHub Pages
+#### C. Frontend on GitHub Pages
 1. `client/vite.config.ts` sets `base: process.env.VITE_BASE_PATH || '/'` (`'/prompt-hub/'` in GitHub Actions).
 2. In GitHub Repository **Settings → Secrets and variables → Actions → Variables**, configure:
-   - `VITE_API_BASE_URL` = `https://prompthub-api-dev.onrender.com/api`
+   - `VITE_API_BASE_URL` = `https://prompthub-api.ketoanport2.workers.dev/api`
 3. In **Settings → Pages**, set **Source** to **GitHub Actions**.
 4. Pushing to `dev` or `main` triggers `.github/workflows/deploy-pages.yml`, publishing live to `https://dabnoregret.github.io/prompt-hub/`.
 5. Pushing to `main` (including merges from `dev`) triggers `.github/workflows/release.yml`: it reads the newest `## [x.y.z]` section at the top of `CHANGELOG.md`, and if `vx.y.z` has no GitHub Release yet, creates one titled `Prompt Hub vx.y.z` with all CHANGELOG sections newer than the previous release tag plus a `compare` link. Bump `CHANGELOG.md` (and the three `package.json` versions) in the same PR to cut a release.
@@ -669,6 +691,34 @@ curl -s http://localhost:8080/api/health
 ## Changelog
 
 All notable changes to **Prompt Hub** are documented in this file.
+
+### [1.1.2] - 2026-12-15
+#### Added
+- **Cloudflare Workers + D1 Backend Runtime (`server/src/worker.ts`, `server/wrangler.toml`, `server/src/db/d1.ts`)**: Ported the Express REST API to Cloudflare Workers using `nodejs_compat` and `httpServerHandler` (`cloudflare:node`), backed by Cloudflare D1 (`prompthub-db`, deployed at `https://prompthub-api.ketoanport2.workers.dev`) with optional Hyperdrive/PostgreSQL support (`server/src/workerRuntime.ts`, `runWithRequestDb` via `AsyncLocalStorage`) and automatic cold-start migration/seeding.
+- **Worker-Safe Database, Migrations & Crypto Isolation**: Split PGlite out of `server/src/db/client.ts` into `server/src/db/pglite.ts` and added `server/src/db/pglite.worker-stub.ts` plus `server/src/utils/iconv-lite.worker-stub.ts` aliased in `wrangler.toml`. Added `EMBEDDED_MIGRATIONS` and `D1_EMBEDDED_MIGRATIONS` in `server/src/db/migrations.embedded.ts`, guarded `import.meta.url` when bundled, and added native Web Crypto PBKDF2-SHA256 hashing (`server/src/utils/password.ts`, `server/src/services/auth.service.ts`) in Worker runtime so auth/seeding stay well within Worker CPU limits.
+- **Cloudflare Deploy Workflow & Docs**: Added `.github/workflows/deploy-worker.yml`, `dev:worker` / `deploy:worker` npm scripts, and Cloudflare Workers + D1 deployment documentation in `IMPLEMENTATION_GUIDE.md` and `README.md`; updated GitHub Actions `VITE_API_BASE_URL` to `https://prompthub-api.ketoanport2.workers.dev/api`.
+
+#### Fixed
+- **Comments Endpoint on Deployed Backend (`GET/POST /api/entries/:id/comments`)**: Migrated backend hosting from the stale Render `dev` service (which lacked PR `#29` routes and returned `Route GET /api/entries/18/comments not found` and `Route POST /api/entries/8/comments not found`) to Cloudflare Workers + D1 running current `main` routes and the `003_comments` migration.
+- **Serverless Env & Rate Limiter Compatibility**: Converted `server/src/config/env.ts` to resolve Cloudflare Worker bindings dynamically via `setWorkerEnv`, and replaced `express-rate-limit`'s default `setInterval`-based `MemoryStore` with `TimerFreeMemoryStore` plus `cf-connecting-ip` key extraction in `server/src/middlewares/rateLimiter.ts`.
+
+#### Testing
+- Added `server/tests/worker.test.ts` verifying `EMBEDDED_MIGRATIONS` parity with `migrations/*.sql`, `wrangler.toml` `nodejs_compat`/D1/alias configuration, D1 SQL translation and boolean parameter normalization, Worker PBKDF2-SHA256 verification, Hyperdrive connection resolution, and end-to-end Worker middleware execution including `GET /api/entries/18/comments` and `POST/GET /api/entries/8/comments`.
+- Verified **29 test files / 107 tests** passing (client 13 files / 42 tests, server 16 files / 65 tests), TypeScript typechecks, and production builds.
+
+### [1.1.1] - 2026-12-15
+#### Fixed
+- **AI Dock Button Positioning & Hover Behavior**: Updated `AiAssistantPanel` (`client/src/components/entries/AiAssistantPanel.tsx`) so the floating `AI Panel` launcher button always remains anchored at the bottom-right corner (`fixed bottom-4 right-4 rounded-md px-3.5 py-2.5`) regardless of the active drawer dock setting (`left`, `right`, or `bottom`), instead of relocating to left/right vertical midpoints. Removed `btn-tactile` and `hover:border-[var(--p-accent)]` from the floating launcher button to eliminate all hover transform/border effects, and updated its accessible label to `Dockable AI Assistant launcher`.
+- **Entry Comments Endpoint Verification (`POST /api/entries/:id/comments`)**: Verified `GET /api/entries/:id/comments` and `POST /api/entries/:id/comments` route registration in `server/src/routes/entries.routes.ts` and seeded entry behavior (e.g., `/api/entries/8/comments`). Confirmed `Route POST /api/entries/8/comments not found` occurs only on deployments still running pre-`PR #29` `dev` builds; redeploying from `main` resolves the 404 in production.
+
+#### Changed
+- **Release & Deployment Flow Consolidation (post-`1.1.0`)**: Retired the `prod` branch and consolidated CI/CD and Render auto-deploy on `main` (`render.yaml`, `.github/workflows/ci.yml`, `.github/workflows/deploy-pages.yml`), added `.github/workflows/release.yml` to generate GitHub Releases from `CHANGELOG.md`, and bumped workspace package versions (`package.json`, `client/package.json`, `server/package.json`) to `1.1.1`.
+- **Documentation & Presentation Refresh**: Updated `README.md`, `IMPLEMENTATION_GUIDE.md`, `docs/PROMPT_HUB_FULL_DOCUMENTATION.md`, `docs/PRESENTATION_NOTES.md`, and rebuilt `docs/PromptHub-Presentation.pptx`.
+
+#### Testing
+- Added floating bottom-right position and no-hover-class assertions across `right`/`left`/`bottom` dock transitions in `client/tests/ai-assistant.test.tsx`.
+- Added explicit `GET` and `POST /api/entries/8/comments` integration test coverage against seeded entry `#8` in `server/tests/comments.test.ts`.
+- Verified **28 test files / 101 tests** passing (client 13 files / 42 tests, server 15 files / 59 tests), TypeScript typechecks, and production builds.
 
 ### [1.1.0] - 2026-12-08
 #### Added
@@ -777,6 +827,7 @@ Project được xem là hoàn thành khi:
 2. Có deploy lên môi trường public
 
 > **Lưu ý:** Ưu tiên sản phẩm **nhỏ nhưng hoàn chỉnh** hơn một hệ thống nhiều chức năng nhưng chưa hoàn thiện.
+
 ---
 
 <!-- SOURCE: docs/DATABASE_SCHEMA.md -->
@@ -785,7 +836,7 @@ Project được xem là hoàn thành khi:
 
 ## Database Schema & ERD — Prompt Hub
 
-Reference spec: [SPEC.md](../SPEC.md) | Migrations: `server/src/db/migrations/001_init.sql`, `002_skills_and_curated_catalog.sql`, `003_comments.sql`
+Reference spec: [SPEC.md](../SPEC.md) | Migrations: `server/src/db/migrations/001_init.sql`, `002_skills_and_curated_catalog.sql`, `003_comments.sql` (plus SQLite/D1 & PostgreSQL embedded equivalents in `server/src/db/migrations.embedded.ts` for Cloudflare Workers `prompthub-db`).
 
 ### Entity-Relationship Diagram
 
@@ -1002,7 +1053,7 @@ This document maps Prompt Hub's implemented security controls and automated test
 | Category | Status | Concrete Controls in Codebase | Automated Verification |
 |---|---|---|---|
 | **A01:2021 Broken Access Control** | Enforced | `authenticate`, `optionalAuth`, and `requireRole('ADMIN')` (`server/src/middlewares/auth.ts`); entry ownership checks (`authorId === req.user.id \|\| role === 'ADMIN'`); `PRIVATE` visibility filtering; `SELF_DEACTIVATION_FORBIDDEN` guard (`server/src/services/admin.service.ts`); explicit CORS origin allowlist (`server/src/app.ts`); `Cache-Control: no-store` on `/api/auth/*` and `/api/admin/*`. | `server/tests/auth.test.ts`, `server/tests/entries.test.ts`, `server/tests/admin.test.ts`, `server/tests/owasp-top10.test.ts` |
-| **A02:2021 Cryptographic Failures** | Enforced | `bcryptjs` password hashing (`12` rounds in production, `server/src/utils/password.ts`); HS256-pinned JWT signing/verification (`server/src/utils/jwt.ts`); fail-fast production secret check `assertProductionSecrets` (`server/src/config/env.ts`, `server/src/index.ts`); `password_hash` omitted from all API responses. | `server/tests/jwt-hash.unit.test.ts`, `server/tests/admin.test.ts`, `server/tests/owasp-top10.test.ts` |
+| **A02:2021 Cryptographic Failures** | Enforced | `bcryptjs` (`12` rounds in Node production) and Web Crypto PBKDF2-SHA256 (`100,000` iterations in Cloudflare Workers, `server/src/utils/password.ts`); HS256-pinned JWT signing/verification (`server/src/utils/jwt.ts`); fail-fast production secret check `assertProductionSecrets` (`server/src/config/env.ts`, `server/src/index.ts`, `server/src/workerRuntime.ts`); `password_hash` omitted from all API responses. | `server/tests/jwt-hash.unit.test.ts`, `server/tests/worker.test.ts`, `server/tests/admin.test.ts`, `server/tests/owasp-top10.test.ts` |
 | **A03:2021 Injection** | Enforced | 100% parameterized PostgreSQL queries (`$1, $2` bindings); strict Zod boundary validation on `req.body` and `req.query` (`server/src/validators/*.ts`); React JSX auto-escaping (zero `dangerouslySetInnerHTML`, `eval`, or `innerHTML`); `<untrusted_content>` prompt-injection delimiter isolation in `server/src/services/ai.service.ts` (LLM01). | `server/tests/entries.test.ts`, `server/tests/curated-skills.test.ts`, `server/tests/owasp-top10.test.ts` |
 | **A04:2021 Insecure Design** | Enforced | Layered architecture (routes → validators → controllers → services → models); scoped rate limiters for general `/api`, strict `/api/auth/*`, and `/api/ai/analyze` (`server/src/middlewares/rateLimiter.ts`, LLM10); free-only OpenRouter model enforcement (`isFreeOpenRouterModel`); `1mb` JSON payload ceiling (`server/src/app.ts`); bounded `AbortSignal.timeout` on external AI calls. | `server/tests/admin.test.ts`, `server/tests/ai.test.ts`, `server/tests/owasp-top10.test.ts` |
 | **A05:2021 Security Misconfiguration** | Enforced | `app.set('trust proxy', 1)` and `app.disable('x-powered-by')`; strict `helmet` CSP (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`; Nginx CSP & `Permissions-Policy` (`client/nginx.conf`); sanitized generic `500` error envelope (`server/src/middlewares/errorHandler.ts`). | `server/tests/owasp-top10.test.ts`, `server/tests/docker-config.test.ts` |
@@ -1012,8 +1063,8 @@ This document maps Prompt Hub's implemented security controls and automated test
 | **A09:2021 Security Logging & Monitoring Failures** | Enforced | Correlation header `X-Request-Id` on every response (`server/src/app.ts`); structured `logSecurityEvent` (`server/src/utils/securityLogger.ts`) with automatic redaction (`[REDACTED]`) of passwords, secrets, and tokens for `AUTH_LOGIN_FAILED`, `AUTH_DEACTIVATED_BLOCKED`, `RBAC_ACCESS_DENIED`, `ADMIN_USER_STATUS_CHANGED`, and `RATE_LIMIT_EXCEEDED`. | `server/tests/owasp-top10.test.ts` |
 | **A10:2021 Server-Side Request Forgery (SSRF)** | Enforced | `isSafePublicHttpUrl` (`server/src/utils/urlSecurity.ts`) rejects non-HTTP(S) schemes, embedded credentials, loopback (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`), cloud metadata (`169.254.169.254`), and private RFC1918 ranges on user-submitted URLs (`curatedSkill.schema.ts`); `assertAllowedOutboundUrl` enforces strict HTTPS hostname allowlist (`['openrouter.ai', 'generativelanguage.googleapis.com']`) before server-side `fetch`. | `server/tests/owasp-top10.test.ts`, `server/tests/ai.test.ts` |
 
-### Cross-Origin Auth Note (GitHub Pages ↔ Render)
-Because the static SPA is hosted on `github.io` and the API runs on `onrender.com`, Prompt Hub uses stateless `Authorization: Bearer <jwt>` headers with explicit CORS origin whitelisting rather than third-party cookies (documented in [ADR-003](./decisions/ADR-003-jwt-auth-and-rbac.md)). Strict CSP, React auto-escaping, and zero raw HTML injection mitigate XSS token theft risk.
+### Cross-Origin Auth Note (GitHub Pages ↔ Cloudflare Workers / Render)
+Because the static SPA is hosted on `github.io` and the API runs on `workers.dev` (or `onrender.com`), Prompt Hub uses stateless `Authorization: Bearer <jwt>` headers with explicit CORS origin whitelisting rather than third-party cookies (documented in [ADR-003](./decisions/ADR-003-jwt-auth-and-rbac.md) and [ADR-006](./decisions/ADR-006-cloudflare-workers-and-d1-backend.md)). Strict CSP, React auto-escaping, and zero raw HTML injection mitigate XSS token theft risk.
 
 ---
 
@@ -1021,39 +1072,43 @@ Because the static SPA is hosted on `github.io` and the API runs on `onrender.co
 
 # Presentation Notes
 
-## Presentation Outline & Speaker Notes — Prompt Hub (`v1.1.0`)
+## Presentation Outline & Speaker Notes — Prompt Hub (`v1.1.2`)
 
-Target deliverable: 5-slide presentation deck ([`docs/PromptHub-Presentation.pptx`](./PromptHub-Presentation.pptx)) plus individual walkthrough notes for live demonstration.
+Target deliverable: 6-slide presentation deck ([`docs/PromptHub-Presentation.pptx`](./PromptHub-Presentation.pptx)) plus individual walkthrough notes for live demonstration.
 
 - **Live Frontend (GitHub Pages):** `https://dabnoregret.github.io/prompt-hub/`
-- **Live Backend API (Render):** `https://prompthub-api-dev.onrender.com/api/health`
+- **Live Backend API (Cloudflare Workers):** `https://prompthub-api.ketoanport2.workers.dev/api/health`
 - **Local Full-Stack Container Deploy:** `docker compose up --build` (`http://localhost:8080`)
 
-### 5-Slide Deck Structure
+### 6-Slide Deck Structure
 
-1. **Slide 1 — Prompt Hub: Code Snippets, AI Prompts & `SKILL.md` Vault** (`v1.1.0`)
+1. **Slide 1 — Prompt Hub: Code Snippets, AI Prompts & `SKILL.md` Vault** (`v1.1.2`)
    - Product tagline: *Store, categorize, preview, test, and share reusable code snippets, parameterized `{{variable}}` prompts, portable `SKILL.md` blueprints, and curated AI harness plugins — now with entry comments, author search, and custom languages.*
    - Team roster & roles:
      - **Dabber** (`@DABnoREGRET`) — Project Manager & Full-Stack Tech Lead
      - **Son Pham** (`@SonPham15`) — Backend Auth, RBAC, Taxonomy, Curated Skills API & OWASP Top 10 Security
      - **Nguyễn Phan Anh** (`@phanh1475`) — Frontend UI Overhaul, Discovery, Structured Previewer, Bookmarks & Admin UI
-2. **Slide 2 — Git Flow, PR Reviews & Incremental TDD**
-   - Feature-branch workflow (`feature/*` / `hotfix/*` / `security/*` → `dev` staging → `main` release; the `prod` branch was retired), **30 PRs** across 3 real GitHub accounts, cross-member reviews, GitHub Actions CI, and the new Release workflow that auto-publishes `vX.Y.Z` from the top `CHANGELOG.md` section.
-   - Incremental TDD quality bar: **100 automated tests in 28 files** (58 server Supertest + 42 client RTL), strict TypeScript checks, Zod boundary validation, OWASP Top 10 suite, and axe-core accessibility regression tests.
+2. **Slide 2 — Git Flow, Reviews & Release Automation**
+   - Feature-branch workflow (`feature/*` / `hotfix/*` / `security/*` → `dev` staging → `main` release; the `prod` branch was retired), cross-member reviews, GitHub Actions CI on every push, GitHub Pages deploys from `dev` & `main`, Cloudflare Workers deploy (`wrangler.toml` / `deploy-worker.yml`), and the Release workflow that auto-publishes `vX.Y.Z` from the top `CHANGELOG.md` section.
 3. **Slide 3 — Entry Comments, Author Search, Previewer & RBAC**
    - 3 vault entry types (`SNIPPET`, `PROMPT`, `SKILL`), entry **comment section** (public read / authenticated post, 1–2000 chars), Explore search that also matches **author username**, and the **Custom language** option on the entry form.
    - YAML frontmatter manifest card, line/token telemetry, `Formatted Preview` / `Raw Source` modes, Explore **Quick Preview** modal, and the `{{variable}}` Prompt Playground.
    - Single-box Email-or-Username login with **persistent sessions** + `/account` settings page, **dockable AI Assistant** panel, and the Guest / User / Admin RBAC matrix.
 4. **Slide 4 — Full-Stack Architecture & Deployment** (full-bleed diagram)
-   - The slide is the generated architecture diagram ([`assets/prompt-hub-architecture.html`](./assets/prompt-hub-architecture.html) → `assets/prompt-hub-architecture.png`): Browser → GitHub Pages (static SPA) → REST + JWT → Express API on Render → PostgreSQL 16 (Render Managed, 8 tables) with the embedded PGlite fallback and OpenRouter free-only AI calls; live URLs are printed under the diagram title.
-   - Speaker backup — Docker stack (no longer on the slide): multi-stage Node 22 Alpine API `Dockerfile`, multi-stage Nginx `client/Dockerfile` (`/api/` reverse proxy + CSP), and `docker-compose.yml` (`postgres:16-alpine` + `api` + `web`).
-5. **Slide 5 — Live Demo Walkthrough & OpenRouter Free AI Vault Assistant**
+   - Architecture flow: Browser → GitHub Pages (static SPA) → REST + JWT → Express API on Cloudflare Workers (`nodejs_compat` + `httpServerHandler`) → Cloudflare D1 (`prompthub-db`, 8 tables) with Hyperdrive/PostgreSQL & embedded PGlite local fallback and OpenRouter free-only AI calls.
+   - Speaker backup — Docker stack: multi-stage Node 22 Alpine API `Dockerfile`, multi-stage Nginx `client/Dockerfile` (`/api/` reverse proxy + CSP), and `docker-compose.yml` (`postgres:16-alpine` + `api` + `web`).
+5. **Slide 5 — Quality & Security: 107 Tests · 29 Files · Zero Type Errors**
+   - Test split bar chart: **65 server** (Vitest + Supertest) vs **42 client** (Vitest + React Testing Library) — **107 tests in 29 files**, all green on `main`.
+   - Compliance badges: OWASP Top 10 · WCAG 2.2 AA · Strict TypeScript · Zod + Helmet.
+   - **Security** column: strict helmet CSP / `X-Frame-Options: DENY`, HS256 JWT pinning + 12-round bcrypt, scoped rate limits + SSRF URL guards, redacted audit logging, production secret fail-fast checks.
+   - **Accessibility** column: axe-core regression suite in CI, ModalDialog focus trap & ARIA roles, keyboard navigation, dark-theme contrast remediation, region roles on scrollable code blocks.
+6. **Slide 6 — Live Demo Walkthrough & OpenRouter Free AI Vault Assistant**
    - End-to-end live walkthrough script: Quick Preview, **author search + comments**, frontmatter/Playground interpolation, **Custom language** entry creation, `/account` settings, **dockable AI Assistant** (`explain`, `improve`, `suggest-tags` powered by **OpenRouter free-only models** `openrouter/free` / `*:free` with deterministic offline fallback), and the Admin telemetry console.
 
 ### Individual Member Demo & Speaking Breakdown
 
 #### 1. Dabber (`@DABnoREGRET`) — Lead Walkthrough (~3 min)
-- Present system architecture (GitHub Pages ↔ Render API ↔ PostgreSQL + Docker Compose stack) using the slide-4 diagram, the 8-table database schema (migrations `001`–`003`), and the `dev` → `main` release workflow.
+- Present system architecture (GitHub Pages ↔ Cloudflare Workers API ↔ D1 `prompthub-db` + Docker Compose Postgres stack), the 8-table database schema (migrations `001`–`003`), and the `hotfix/*` / `dev` → `main` release workflow.
 - Demonstrate creating a parameterized `PROMPT` or `SKILL` entry with `{{variables}}`, running the **AI Vault Assistant** (showing live **OpenRouter Free AI** results), and testing live interpolation in the **Prompt Playground**.
 
 #### 2. Son Pham (`@SonPham15`) — Auth, RBAC, Curated Skills API & OWASP Top 10 Hardening (~2 min)
@@ -1181,7 +1236,7 @@ Authenticate API requests using stateless **JSON Web Tokens (`jsonwebtoken`)** p
 ## ADR-004: Static GitHub Pages Frontend and Render Blueprint Backend Hosting
 
 ### Status
-Accepted
+Accepted (cloud backend hosting superseded by [ADR-006](./ADR-006-cloudflare-workers-and-d1-backend.md) in `v1.1.2`)
 
 ### Date
 2026-11-25
@@ -1248,3 +1303,26 @@ Prompt Hub's AI Vault Assistant (`POST /api/ai/analyze`) needs live LLM capabili
 
 ---
 
+<!-- SOURCE: docs/decisions/ADR-006-cloudflare-workers-and-d1-backend.md -->
+
+# ADR-006 Cloudflare Workers & D1 Backend
+
+## ADR-006: Cloudflare Workers and D1 Backend Hosting
+
+### Status
+Accepted
+
+### Date
+2026-12-15
+
+### Context
+The Render `prompthub-api-dev` deployment tracked the pre-PR `#29` `dev` branch and suffered cold-start latency and branch drift, returning `404 Route GET/POST /api/entries/:id/comments not found` even after comments were merged on `main`. Additionally, running the backend on Cloudflare Workers removes free-tier sleep delays and keeps edge latency low in APAC.
+
+### Decision
+1. **Cloudflare Workers Runtime (`server/src/worker.ts`, `server/wrangler.toml`)**: Run the existing Express API on Cloudflare Workers via `nodejs_compat` and `httpServerHandler` (`cloudflare:node`), resolving Worker bindings dynamically (`setWorkerEnv`) and replacing `setInterval`-based rate-limit storage with `TimerFreeMemoryStore`.
+2. **Cloudflare D1 (`prompthub-db`) with Hyperdrive/PostgreSQL Compatibility**: Add `createD1Client` (`server/src/db/d1.ts`) translating PostgreSQL `$1`, `ILIKE`, `NOW()`, `::int`/`::text`, and `ARRAY_AGG` queries to SQLite/D1 alongside `D1_EMBEDDED_MIGRATIONS`, while keeping Hyperdrive/`pg` and local `PGlite` (`server/src/db/pglite.ts`) fully supported and aliasing `@electric-sql/pglite` and `iconv-lite` out of Worker bundles.
+3. **Worker-Safe Password Hashing**: Use native Web Crypto PBKDF2-SHA256 (`100,000` iterations) inside Worker isolates so auth and seeding stay well within Worker CPU budgets, while preserving `bcryptjs` for Node/Docker/tests.
+
+### Consequences
+- Production API (`https://prompthub-api.ketoanport2.workers.dev/api`) runs directly on Cloudflare Workers + D1 (`prompthub-db`) with zero cold-start sleep and automated schema migration/seeding.
+- GitHub Pages `VITE_API_BASE_URL` points to the Cloudflare Workers `/api` URL; Docker Compose and `render.yaml` remain available for self-hosted or PostgreSQL-based deployments.

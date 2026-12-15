@@ -1,6 +1,6 @@
 # Database Schema & ERD — Prompt Hub
 
-Reference spec: [SPEC.md](../SPEC.md) | Migrations: `server/src/db/migrations/001_init.sql`, `002_skills_and_curated_catalog.sql`, `003_comments.sql`
+Reference spec: [SPEC.md](../SPEC.md) | Migrations: `server/src/db/migrations/001_init.sql`, `002_skills_and_curated_catalog.sql`, `003_comments.sql` (plus SQLite/D1 & PostgreSQL embedded equivalents in `server/src/db/migrations.embedded.ts` for Cloudflare Workers `prompthub-db`).
 
 ## Entity-Relationship Diagram
 
