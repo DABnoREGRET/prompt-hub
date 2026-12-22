@@ -5,8 +5,7 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 ## Live Deployment
 
 - **Frontend (GitHub Pages):** https://dabnoregret.github.io/prompt-hub/
-- **Backend API (Cloudflare Workers):** https://prompthub-api.ketoanport2.workers.dev/api/health
-- **Curated Skills API:** https://prompthub-api.ketoanport2.workers.dev/api/curated-skills
+- **Backend API:** Currently detached / not deployed (previous shared Cloudflare Worker and D1 database were removed). Run locally or self-host via Docker Compose (`docker compose up --build`) or connect your own deployment via `VITE_API_BASE_URL`.
 
 ## Features
 

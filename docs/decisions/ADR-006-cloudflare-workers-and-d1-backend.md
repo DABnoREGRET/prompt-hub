@@ -15,5 +15,5 @@ The Render `prompthub-api-dev` deployment tracked the pre-PR `#29` `dev` branch 
 3. **Worker-Safe Password Hashing**: Use native Web Crypto PBKDF2-SHA256 (`100,000` iterations) inside Worker isolates so auth and seeding stay well within Worker CPU budgets, while preserving `bcryptjs` for Node/Docker/tests.
 
 ## Consequences
-- Production API (`https://prompthub-api.ketoanport2.workers.dev/api`) runs directly on Cloudflare Workers + D1 (`prompthub-db`) with zero cold-start sleep and automated schema migration/seeding.
+- Production API (`https://prompthub-api.<subdomain>.workers.dev/api`) can run on Cloudflare Workers + D1 (`prompthub-db`) with zero cold-start sleep and automated schema migration/seeding. (The original shared Cloudflare Worker and D1 database have been exported and decommissioned; provide a standalone `database_id` in `server/wrangler.toml` if redeploying.)
 - GitHub Pages `VITE_API_BASE_URL` points to the Cloudflare Workers `/api` URL; Docker Compose and `render.yaml` remain available for self-hosted or PostgreSQL-based deployments.

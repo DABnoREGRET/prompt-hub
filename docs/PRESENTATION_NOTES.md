@@ -20,7 +20,7 @@ Target deliverable: 18-slide, 30-minute technical presentation deck ([`docs/Prom
 | 6 | `06:00–08:00` | Features | **Playground, Comments & Curated Skills** (`{{variable}}`, `GET/POST comments`, `/skills`) | Phan |
 | 7 | `08:00–09:30` | Features | **OpenRouter Free AI & Studio Controls** (3 AI modes, fixed bottom-right AI Dock, themes/RBAC) | Phan |
 | 8 | `09:30–10:00` | Section 02 | **Section 02 · Detailed System Architecture** (7 min) | Dabber |
-| 9 | `10:00–12:30` | Topology | **GitHub Pages to Cloudflare Workers + D1** (`dabnoregret.github.io` → `prompthub-api.ketoanport2.workers.dev` → `prompthub-db`) | Dabber |
+| 9 | `10:00–12:30` | Topology | **GitHub Pages to Cloudflare Workers + D1** (`dabnoregret.github.io` → `prompthub-api.<subdomain>.workers.dev` → `prompthub-db`) | Dabber |
 | 10 | `12:30–14:30` | Data Layer | **8-Table Schema & Multi-Engine `DbClient`** (`001–003`, `createD1Client`, `createPgPoolClient`, `createPgliteClient`) | Dabber |
 | 11 | `14:30–16:30` | Pipeline | **Four-Stage Express Request Pipeline** (`Edge Guards` → `Zod + Auth` → `Services` → `Models & DB`) | Son |
 | 12 | `16:30–17:00` | Section 03 | **Section 03 · Code Showcase** (8 min) | Dabber & Son |

@@ -18,10 +18,11 @@ JWT_EXPIRES_IN = "7d"
 CORS_ORIGIN = "https://dabnoregret.github.io"
 OPENROUTER_MODEL = "openrouter/free"
 
+# Provide your own standalone Cloudflare D1 database_id before deploying.
 [[d1_databases]]
 binding = "DB"
 database_name = "prompthub-db"
-database_id = "a23387db-49cb-4ad9-b68b-5c12a1955a7f"
+database_id = "YOUR_D1_DATABASE_ID"
 
 # Optional: switch to PostgreSQL via Hyperdrive instead of D1 by removing [[d1_databases]] above
 # and adding `[[hyperdrive]]` (`binding = "HYPERDRIVE"`, `id = "..."`).

@@ -36,8 +36,7 @@ A collaborative developer vault to store, categorize, search, preview, test, and
 ### Live Deployment
 
 - **Frontend (GitHub Pages):** https://dabnoregret.github.io/prompt-hub/
-- **Backend API (Cloudflare Workers):** https://prompthub-api.ketoanport2.workers.dev/api/health
-- **Curated Skills API:** https://prompthub-api.ketoanport2.workers.dev/api/curated-skills
+- **Backend API:** Currently detached / not deployed (previous shared Cloudflare Worker and D1 database were removed). Run locally or self-host via Docker Compose (`docker compose up --build`) or connect your own deployment via `VITE_API_BASE_URL`.
 
 ### Features
 
@@ -595,7 +594,7 @@ flowchart LR
 
 #### Live Endpoints
 - **GitHub Pages Frontend:** `https://dabnoregret.github.io/prompt-hub/`
-- **Cloudflare Workers Backend API:** `https://prompthub-api.ketoanport2.workers.dev/api`
+- **Backend API:** Currently detached / not deployed (previous shared Cloudflare Worker & D1 resources were decommissioned). Configure your own host via GitHub Repository Variable `VITE_API_BASE_URL`.
 
 #### Cross-Origin Authentication Design
 Because GitHub Pages (`https://<owner>.github.io`) and Cloudflare Workers (`https://<worker>.<subdomain>.workers.dev`) reside on different sites, third-party cookies are blocked by modern browsers. Prompt Hub uses stateless HS256-pinned `Authorization: Bearer <jwt>` headers with explicit CORS origin whitelisting (`CORS_ORIGIN`) and `Cache-Control: no-store` on auth/admin responses — see [ADR-003](./docs/decisions/ADR-003-jwt-auth-and-rbac.md) and [ADR-006](./docs/decisions/ADR-006-cloudflare-workers-and-d1-backend.md).
@@ -653,8 +652,8 @@ curl -s http://localhost:8080/api/health
    - `JWT_SECRET` (random 32+ char secret; validated by `assertProductionSecrets`)
    - `OPENROUTER_API_KEY` (optional; enables live OpenRouter free-only models)
    - `GEMINI_API_KEY` (optional secondary fallback)
-3. Deploy with `npm run deploy:worker` (or configure `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secrets for `.github/workflows/deploy-worker.yml`). Live URL: `https://prompthub-api.ketoanport2.workers.dev/api`.
-4. Ensure GitHub Repository Variable `VITE_API_BASE_URL` is set to `https://prompthub-api.ketoanport2.workers.dev/api` and `CORS_ORIGIN` in `server/wrangler.toml` matches `https://dabnoregret.github.io`.
+3. Deploy with `npm run deploy:worker` (or configure `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secrets for `.github/workflows/deploy-worker.yml`). Live URL: `https://prompthub-api.<your-subdomain>.workers.dev/api`.
+4. Ensure GitHub Repository Variable `VITE_API_BASE_URL` is set to `https://prompthub-api.<your-subdomain>.workers.dev/api` and `CORS_ORIGIN` in `server/wrangler.toml` matches `https://dabnoregret.github.io`.
 
 #### B. Alternative: Backend & Database on Render
 1. Push repository containing `render.yaml` to GitHub.
@@ -677,7 +676,7 @@ curl -s http://localhost:8080/api/health
 #### C. Frontend on GitHub Pages
 1. `client/vite.config.ts` sets `base: process.env.VITE_BASE_PATH || '/'` (`'/prompt-hub/'` in GitHub Actions).
 2. In GitHub Repository **Settings → Secrets and variables → Actions → Variables**, configure:
-   - `VITE_API_BASE_URL` = `https://prompthub-api.ketoanport2.workers.dev/api`
+   - `VITE_API_BASE_URL` = `https://<your-api-host>/api`
 3. In **Settings → Pages**, set **Source** to **GitHub Actions**.
 4. Pushing to `dev` or `main` triggers `.github/workflows/deploy-pages.yml`, publishing live to `https://dabnoregret.github.io/prompt-hub/`.
 5. Pushing to `main` (including merges from `dev`) triggers `.github/workflows/release.yml`: it reads the newest `## [x.y.z]` section at the top of `CHANGELOG.md`, and if `vx.y.z` has no GitHub Release yet, creates one titled `Prompt Hub vx.y.z` with all CHANGELOG sections newer than the previous release tag plus a `compare` link. Bump `CHANGELOG.md` (and the three `package.json` versions) in the same PR to cut a release.
@@ -694,9 +693,9 @@ All notable changes to **Prompt Hub** are documented in this file.
 
 ### [1.1.2] - 2026-12-15
 #### Added
-- **Cloudflare Workers + D1 Backend Runtime (`server/src/worker.ts`, `server/wrangler.toml`, `server/src/db/d1.ts`)**: Ported the Express REST API to Cloudflare Workers using `nodejs_compat` and `httpServerHandler` (`cloudflare:node`), backed by Cloudflare D1 (`prompthub-db`, deployed at `https://prompthub-api.ketoanport2.workers.dev`) with optional Hyperdrive/PostgreSQL support (`server/src/workerRuntime.ts`, `runWithRequestDb` via `AsyncLocalStorage`) and automatic cold-start migration/seeding.
+- **Cloudflare Workers + D1 Backend Runtime (`server/src/worker.ts`, `server/wrangler.toml`, `server/src/db/d1.ts`)**: Ported the Express REST API to Cloudflare Workers using `nodejs_compat` and `httpServerHandler` (`cloudflare:node`), backed by Cloudflare D1 (`prompthub-db`, previously deployed on a Workers subdomain now decommissioned) with optional Hyperdrive/PostgreSQL support (`server/src/workerRuntime.ts`, `runWithRequestDb` via `AsyncLocalStorage`) and automatic cold-start migration/seeding.
 - **Worker-Safe Database, Migrations & Crypto Isolation**: Split PGlite out of `server/src/db/client.ts` into `server/src/db/pglite.ts` and added `server/src/db/pglite.worker-stub.ts` plus `server/src/utils/iconv-lite.worker-stub.ts` aliased in `wrangler.toml`. Added `EMBEDDED_MIGRATIONS` and `D1_EMBEDDED_MIGRATIONS` in `server/src/db/migrations.embedded.ts`, guarded `import.meta.url` when bundled, and added native Web Crypto PBKDF2-SHA256 hashing (`server/src/utils/password.ts`, `server/src/services/auth.service.ts`) in Worker runtime so auth/seeding stay well within Worker CPU limits.
-- **Cloudflare Deploy Workflow & Docs**: Added `.github/workflows/deploy-worker.yml`, `dev:worker` / `deploy:worker` npm scripts, and Cloudflare Workers + D1 deployment documentation in `IMPLEMENTATION_GUIDE.md` and `README.md`; updated GitHub Actions `VITE_API_BASE_URL` to `https://prompthub-api.ketoanport2.workers.dev/api`.
+- **Cloudflare Deploy Workflow & Docs**: Added `.github/workflows/deploy-worker.yml`, `dev:worker` / `deploy:worker` npm scripts, and Cloudflare Workers + D1 deployment documentation in `IMPLEMENTATION_GUIDE.md` and `README.md`; configured GitHub Actions `VITE_API_BASE_URL` for Workers `/api` (later detached when the shared Cloudflare deployment was removed).
 
 #### Fixed
 - **Comments Endpoint on Deployed Backend (`GET/POST /api/entries/:id/comments`)**: Migrated backend hosting from the stale Render `dev` service (which lacked PR `#29` routes and returned `Route GET /api/entries/18/comments not found` and `Route POST /api/entries/8/comments not found`) to Cloudflare Workers + D1 running current `main` routes and the `003_comments` migration.
@@ -1094,7 +1093,7 @@ Target deliverable: 18-slide, 30-minute technical presentation deck ([`docs/Prom
 | 6 | `06:00–08:00` | Features | **Playground, Comments & Curated Skills** (`{{variable}}`, `GET/POST comments`, `/skills`) | Phan |
 | 7 | `08:00–09:30` | Features | **OpenRouter Free AI & Studio Controls** (3 AI modes, fixed bottom-right AI Dock, themes/RBAC) | Phan |
 | 8 | `09:30–10:00` | Section 02 | **Section 02 · Detailed System Architecture** (7 min) | Dabber |
-| 9 | `10:00–12:30` | Topology | **GitHub Pages to Cloudflare Workers + D1** (`dabnoregret.github.io` → `prompthub-api.ketoanport2.workers.dev` → `prompthub-db`) | Dabber |
+| 9 | `10:00–12:30` | Topology | **GitHub Pages to Cloudflare Workers + D1** (`dabnoregret.github.io` → `prompthub-api.<subdomain>.workers.dev` → `prompthub-db`) | Dabber |
 | 10 | `12:30–14:30` | Data Layer | **8-Table Schema & Multi-Engine `DbClient`** (`001–003`, `createD1Client`, `createPgPoolClient`, `createPgliteClient`) | Dabber |
 | 11 | `14:30–16:30` | Pipeline | **Four-Stage Express Request Pipeline** (`Edge Guards` → `Zod + Auth` → `Services` → `Models & DB`) | Son |
 | 12 | `16:30–17:00` | Section 03 | **Section 03 · Code Showcase** (8 min) | Dabber & Son |
@@ -1319,5 +1318,5 @@ The Render `prompthub-api-dev` deployment tracked the pre-PR `#29` `dev` branch 
 3. **Worker-Safe Password Hashing**: Use native Web Crypto PBKDF2-SHA256 (`100,000` iterations) inside Worker isolates so auth and seeding stay well within Worker CPU budgets, while preserving `bcryptjs` for Node/Docker/tests.
 
 ### Consequences
-- Production API (`https://prompthub-api.ketoanport2.workers.dev/api`) runs directly on Cloudflare Workers + D1 (`prompthub-db`) with zero cold-start sleep and automated schema migration/seeding.
+- Production API (`https://prompthub-api.<subdomain>.workers.dev/api`) can run on Cloudflare Workers + D1 (`prompthub-db`) with zero cold-start sleep and automated schema migration/seeding. (The original shared Cloudflare Worker and D1 database have been exported and decommissioned; provide a standalone `database_id` in `server/wrangler.toml` if redeploying.)
 - GitHub Pages `VITE_API_BASE_URL` points to the Cloudflare Workers `/api` URL; Docker Compose and `render.yaml` remain available for self-hosted or PostgreSQL-based deployments.
